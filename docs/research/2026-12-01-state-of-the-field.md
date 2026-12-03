@@ -8,8 +8,11 @@ secondary source is marked *(not checked)*.
 
 ## 1. Purpose and scope
 
-gal asks: on a given task, what does each model architecture for physical AI (robot control and physical
-sensing) gain and lose, by measurement and by theory? This note (a) surveys existing benchmarks so that gal
+gal asks: on a given robot-control task, what does each model architecture gain and lose, by measurement and
+by theory? (Narrowed to robot control on 2026-12-02, pena-meta
+`decisions/2026-12-02-evaluation-repositories-and-erg-comparison.md`. Field-prediction models and perception
+models are evaluated in sister repositories; where a controller uses their outputs, gal takes them as given
+inputs.) This note (a) surveys existing benchmarks so that gal
 adds what they leave out, (b) defines measured and theoretical metrics, and (c) proposes the first comparison
 to build after 2027-02-21. It does not rank architectures, PENA's included.
 
@@ -26,7 +29,7 @@ To be checked and narrowed. For each: what it is, where it is claimed to help, t
 
 ## 3. Tasks in scope
 
-Locomotion, manipulation, whole-body control, field sensing and estimation; each at several body sizes.
+Locomotion, manipulation and whole-body control; each at several body sizes.
 For each: candidate simulated tasks that run on a CPU, and which architectures they can be posed for.
 
 ## 4. Existing benchmarks and what they measure
