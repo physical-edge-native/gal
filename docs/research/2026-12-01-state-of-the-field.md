@@ -1,7 +1,8 @@
 # State of the field and theoretical metrics for comparing architectures
 
 Date: 2026-12-01. Issue: [#2](https://github.com/physical-edge-native/gal/issues/2). Written by an AI assistant
-(Claude Code). **Status: outline, with GPU consumption (5.1, 6.1) drafted on 2026-12-03.** Scheduled runs fill in one section at a time, each as a pull request
+(Claude Code). **Status: outline, with GPU consumption (5.1, 6.1) drafted on 2026-12-03 and a first pass of
+existing benchmarks (4) on 2026-12-04.** Scheduled runs fill in one section at a time, each as a pull request
 linked to issue #2. Sources are cited only as far as they were checked; anything taken from an abstract or a
 secondary source is marked *(not checked)*.
 
@@ -30,9 +31,57 @@ For each: candidate simulated tasks that run on a CPU, and which architectures t
 
 ## 4. Existing benchmarks and what they measure
 
-To be written. For each benchmark or suite: tasks, architectures it was used with, metrics reported,
-compute needed, whether a small CPU-only version exists, and what it leaves out for gal's question
-(for example communication between parts, unit failure, or transfer across body sizes).
+First pass, 2026-12-04. Only the abstract pages (arXiv) or bibliographic records (Crossref) of the works
+below were read; anything beyond what an abstract says is marked *(not checked)* or *(our reading)*. Full
+texts are to be read in later runs before any number from them is used.
+
+For each benchmark or suite: what it provides, which architectures it was used with, and what it leaves out
+for gal's question (communication between parts, a part failing, transfer across body sizes, inference cost
+on the robot).
+
+**4.1 Simulators and task collections.** These fix tasks and interfaces, not architectures.
+
+| Work | What it provides (from the abstract) | Architectures named in the abstract | Left out for gal *(our reading)* |
+|---|---|---|---|
+| MuJoCo (Todorov, Erez, Tassa, 2012) | A physics engine for model-based control | — | Not a benchmark; the simulator erg uses |
+| OpenAI Gym (Brockman et al., 2016) | A common interface to a growing collection of reinforcement-learning problems, and a site for comparing results | none | Architecture is left to the user; no cost or communication metrics |
+| DeepMind Control Suite (Tassa et al., 2018) | Continuous-control tasks on MuJoCo with standardised structure and interpretable rewards; baseline results for several learning algorithms | none | Compares learning algorithms, not controller structure |
+| Meta-World (Yu et al., 2019/2021; CoRL 2019) | 50 simulated manipulation tasks for multi-task and meta reinforcement learning; seven algorithms evaluated | none | Single arm; algorithms rather than architectures |
+| robosuite (Zhu et al., 2020; v1.5 in the latest revision) | A modular MuJoCo framework for building robot tasks, with benchmark environments | none | Manipulation only |
+| HumanoidBench (Sferrazza et al., 2024) | A simulated humanoid with dexterous hands; whole-body locomotion and manipulation tasks | contrasts flat reinforcement learning with a hierarchical approach built on low-level walking or reaching policies, which does better (flat learning struggles on most tasks) | The nearest to an architecture comparison (flat against hierarchical); no communication or inference-cost metrics |
+
+**4.2 GPU-parallel training.** Isaac Gym (Makoviychuk et al., 2021) runs physics and policy training on the
+GPU, passing data from physics buffers to PyTorch tensors; Rudin et al. (2021, CoRL) used massively
+parallel training to learn quadruped locomotion in minutes, with transfer to a real robot. Neither compares
+architectures. They matter for gal's GPU metrics (6.1): when the simulator also runs on the GPU, the
+per-step cost of the simulator and of the policy are on the same device and must be counted together
+*(our reading)*. erg's reward follows legged_gym (erg's training record), which is the code of Rudin et al.
+*(not checked)*.
+
+**4.3 Works that compare controller structure.** These are closest to gal's question.
+
+| Work | Architecture (from the abstract) | Tasks | Relation to gal *(our reading)* |
+|---|---|---|---|
+| Huang, Mordatch, Pathak, "One Policy to Control Them All" (ICML 2020) | One shared module per actuator; each module sees only its local sensors; modules pass messages to each other | Locomotion of planar bodies (hoppers, quadrupeds, bipeds), including unseen variants | Structurally the same idea as split control with neighbour messages (PENA, gauss, erg). Its question is generalisation across bodies, not cost, communication or failure of a part |
+| Gupta, Fan, Ganguli, Fei-Fei, "MetaMorph" (ICLR 2022) | One Transformer over the body's parts, conditioned on the body's structure | Many bodies from a modular design space; zero-shot and transfer to new bodies and tasks | A central model that sees the body as a sequence of parts; a natural comparison for per-part policies |
+
+**4.4 First observations** *(our reading, to be checked against full texts)*.
+
+1. Common suites (4.1) fix tasks and leave the architecture to the user; their reported metric is task
+   return or success. None of the abstracts mentions inference cost, communication between parts, or a part
+   failing.
+2. Works that compare structure (4.3) ask about generalisation across bodies. Modular and Transformer
+   controllers are therefore compared on transfer, not on the cost of running them on a robot.
+3. gal's measured metrics 2–4 (inference cost, communication, robustness to a part failing) and the GPU bounds
+   of 6.1 appear to be what is missing. This is to be confirmed by reading the full texts and by surveying
+   further work.
+
+**Still to survey:** graph-network controllers over the body (for example NerveNet), the Transformer-based
+modular controller often cited with MetaMorph (Amorpheus), hierarchical locomotion controllers, classical
+controllers with a learned correction (the comparison named G2-R in pena-meta
+`decisions/2026-12-03-comparison-names-and-g2r.md`, which moves to gal after erg's design choice), and
+benchmarks of robot inference on embedded hardware. Their identifiers were not checked in this run, so they
+are not cited yet.
 
 ## 5. Measured metrics
 
@@ -193,6 +242,31 @@ Checked on 2026-12-03 unless marked otherwise.
   Solid-State Circuits Conference Digest of Technical Papers (ISSCC)*, 10–14 (2014), DOI
   [10.1109/ISSCC.2014.6757323](https://doi.org/10.1109/ISSCC.2014.6757323). Bibliographic details checked with
   Crossref; its energy figures were not read in this run and none are quoted.
+- E. Todorov, T. Erez, Y. Tassa, "MuJoCo: A physics engine for model-based control", *2012 IEEE/RSJ
+  International Conference on Intelligent Robots and Systems*, 5026–5033 (2012), DOI
+  [10.1109/IROS.2012.6386109](https://doi.org/10.1109/IROS.2012.6386109). Checked with Crossref.
+- G. Brockman et al. (7 authors), "OpenAI Gym", arXiv [1606.01540](https://arxiv.org/abs/1606.01540) (2016).
+  Abstract page read.
+- Y. Tassa et al. (12 authors), "DeepMind Control Suite", arXiv [1801.00690](https://arxiv.org/abs/1801.00690)
+  (2018). Abstract page read.
+- T. Yu et al. (10 authors), "Meta-World: A Benchmark and Evaluation for Multi-Task and Meta Reinforcement
+  Learning", arXiv [1910.10897](https://arxiv.org/abs/1910.10897) (2019, revised 2021; first at CoRL 2019
+  according to the arXiv comments). Abstract page read.
+- Y. Zhu et al. (9 authors), "robosuite: A Modular Simulation Framework and Benchmark for Robot Learning",
+  arXiv [2009.12293](https://arxiv.org/abs/2009.12293) (2020, revised 2025). Abstract page read.
+- W. Huang, I. Mordatch, D. Pathak, "One Policy to Control Them All: Shared Modular Policies for
+  Agent-Agnostic Control", arXiv [2007.04976](https://arxiv.org/abs/2007.04976) (2020; ICML 2020 according to
+  the arXiv comments). Abstract page read.
+- V. Makoviychuk et al. (11 authors), "Isaac Gym: High Performance GPU-Based Physics Simulation For Robot
+  Learning", arXiv [2108.10470](https://arxiv.org/abs/2108.10470) (2021). Abstract page read.
+- N. Rudin, D. Hoeller, P. Reist, M. Hutter, "Learning to Walk in Minutes Using Massively Parallel Deep
+  Reinforcement Learning", arXiv [2109.11978](https://arxiv.org/abs/2109.11978) (2021; CoRL 2021 according to
+  the arXiv comments). Abstract page read.
+- A. Gupta, L. Fan, S. Ganguli, L. Fei-Fei, "MetaMorph: Learning Universal Controllers with Transformers",
+  arXiv [2203.11931](https://arxiv.org/abs/2203.11931) (2022; ICLR 2022 according to the arXiv comments).
+  Abstract page read.
+- C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
+  Manipulation", arXiv [2403.10506](https://arxiv.org/abs/2403.10506) (2024). Abstract page read.
 - erg, `docs/design/2026-11-26-training.md` at commit `3bbd1c3`: actor and critic sizes (read in full).
 - PyTorch, `torch/utils/flop_counter.py` on the `main` branch,
   <https://github.com/pytorch/pytorch/blob/main/torch/utils/flop_counter.py>: the counting conventions above
