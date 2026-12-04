@@ -65,8 +65,9 @@ per-step cost of the simulator and of the policy are on the same device and must
 
 | Work | Architecture (from the abstract) | Tasks | Relation to gal *(our reading)* |
 |---|---|---|---|
-| Huang, Mordatch, Pathak, "One Policy to Control Them All" (ICML 2020) | One shared module per actuator; each module sees only its local sensors; modules pass messages to each other | Locomotion of planar bodies (hoppers, quadrupeds, bipeds), including unseen variants | Structurally the same idea as split control with neighbour messages (PENA, gauss, erg). Its question is generalisation across bodies, not cost, communication or failure of a part |
+| Huang, Mordatch, Pathak, "One Policy to Control Them All" (ICML 2020) | One shared module per limb; each module sees only its local sensors; modules pass messages along the body's tree (full text, below) | Locomotion of planar bodies (hoppers, quadrupeds, bipeds), including unseen variants | Structurally the same idea as split control with neighbour messages (PENA, gauss, erg). Its question is generalisation across bodies, not cost, communication or failure of a part |
 | Gupta, Fan, Ganguli, Fei-Fei, "MetaMorph" (ICLR 2022) | One Transformer over the body's parts, conditioned on the body's structure | Many bodies from a modular design space; zero-shot and transfer to new bodies and tasks | A central model that sees the body as a sequence of parts; a natural comparison for per-part policies |
+| Kurin, Igl, Rocktäschel, Boehmer, Whiteson, "My Body is a Cage" (Amorpheus, ICLR 2021) | Compares graph neural networks whose message passing follows the body's structure with a Transformer-based controller (Amorpheus) that ignores that structure | Control across bodies with different structures (incompatible state and action spaces) | The abstract reports that encoding the body's structure in the graph does not improve the graph networks, and that the Transformer, which ignores it, does substantially better. The authors' hypothesis is that the structure makes message passing harder. This is evidence against assuming that messages along the body help, in their setting; it concerns task performance, not cost |
 
 **4.4 First observations** *(our reading, to be checked against full texts)*.
 
@@ -79,8 +80,35 @@ per-step cost of the simulator and of the policy are on the same device and must
    of 6.1 appear to be what is missing. This is to be confirmed by reading the full texts and by surveying
    further work.
 
-**Still to survey:** graph-network controllers over the body (for example NerveNet), the Transformer-based
-modular controller often cited with MetaMorph (Amorpheus), hierarchical locomotion controllers, classical
+**Huang et al. (2020) from the full text** (arXiv v1, 12 pages, read on 2026-12-05 as text extracted from the
+PDF; section numbers are the paper's):
+
+- *Modules and messages* (sections 3.1–3.3, 4). One sensorimotor module per limb, with its parameters shared
+  across all limbs of all bodies. Messages are 32-dimensional learned vectors passed along the body's tree.
+  In the "both-way" scheme, one pass runs from the leaves up to the root, producing only messages. A second
+  pass runs from the root back to the leaves and produces the actions. The two passes use two separate
+  four-layer fully-connected networks (ReLU and tanh). Bottom-up only and top-down only schemes are also
+  tested.
+- *What one control step contains* *(our reading)*. Within a single time step, information crosses the whole
+  tree twice, and the passes are sequential from leaf to root and back. So the number of sequential module
+  evaluations per step grows with the depth of the tree. This differs from a scheme in which each part
+  exchanges values with its neighbours once per control step. Which scheme gauss and erg use is to be
+  checked and stated in section 6 (theoretical metric 2).
+- *Baseline and results* (sections 5, 5.1, Appendix A.4). The baseline is one monolithic four-layer network
+  trained with the same algorithm (TD3) on all bodies at once. Its input is the whole body's state, zero-padded
+  to the largest body, plus a task descriptor. Bodies are variants of Gym MuJoCo Walker2D, Hopper, HalfCheetah
+  and a 2D Humanoid. The monolithic multi-task baseline performs poorly on the walker and humanoid sets, and
+  messages in both directions are found crucial. A sanity check on single bodies compares the modular policy
+  with a monolithic one (Appendix A.4).
+- *Not found in the text*. We searched the extracted text for hidden sizes, parameter counts, compute or
+  wall-clock cost, inference time, message volume and failure of a module, and found no report of them. The
+  layer widths are not given in the main text. Dynamic batching across independent modules is mentioned only
+  as a speed-up (Appendix). This supports observation 2 in 4.4 for this paper.
+
+The other rows of 4.3 still rest on abstracts only.
+
+**Still to survey:** graph-network controllers over the body (for example NerveNet, whose page on
+openreview.net could not be reached from the cloud session, so it is not cited yet), hierarchical locomotion controllers, classical
 controllers with a learned correction (the comparison named G2-R in pena-meta
 `decisions/2026-12-03-comparison-names-and-g2r.md`, which moves to gal after erg's design choice), and
 benchmarks of robot inference on embedded hardware. Their identifiers were not checked in this run, so they
@@ -259,7 +287,7 @@ Checked on 2026-12-03 unless marked otherwise.
   arXiv [2009.12293](https://arxiv.org/abs/2009.12293) (2020, revised 2025). Abstract page read.
 - W. Huang, I. Mordatch, D. Pathak, "One Policy to Control Them All: Shared Modular Policies for
   Agent-Agnostic Control", arXiv [2007.04976](https://arxiv.org/abs/2007.04976) (2020; ICML 2020 according to
-  the arXiv comments). Abstract page read.
+  the arXiv comments). Abstract page and full text (v1 PDF) read.
 - V. Makoviychuk et al. (11 authors), "Isaac Gym: High Performance GPU-Based Physics Simulation For Robot
   Learning", arXiv [2108.10470](https://arxiv.org/abs/2108.10470) (2021). Abstract page read.
 - N. Rudin, D. Hoeller, P. Reist, M. Hutter, "Learning to Walk in Minutes Using Massively Parallel Deep
@@ -268,6 +296,9 @@ Checked on 2026-12-03 unless marked otherwise.
 - A. Gupta, L. Fan, S. Ganguli, L. Fei-Fei, "MetaMorph: Learning Universal Controllers with Transformers",
   arXiv [2203.11931](https://arxiv.org/abs/2203.11931) (2022; ICLR 2022 according to the arXiv comments).
   Abstract page read.
+- V. Kurin, M. Igl, T. Rocktäschel, W. Boehmer, S. Whiteson, "My Body is a Cage: the Role of Morphology in
+  Graph-Based Incompatible Control", arXiv [2010.01856](https://arxiv.org/abs/2010.01856) (2020, revised 2021;
+  ICLR 2021 according to the arXiv comments). Abstract page read.
 - C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
   Manipulation", arXiv [2403.10506](https://arxiv.org/abs/2403.10506) (2024). Abstract page read.
 - erg, `docs/design/2026-11-26-training.md` at commit `3bbd1c3`: actor and critic sizes (read in full).
