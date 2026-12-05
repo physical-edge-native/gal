@@ -1,8 +1,8 @@
 # State of the field and theoretical metrics for comparing architectures
 
 Date: 2026-12-01. Issue: [#2](https://github.com/physical-edge-native/gal/issues/2). Written by an AI assistant
-(Claude Code). **Status: outline, with GPU consumption (5.1, 6.1) drafted on 2026-12-03 and a first pass of
-existing benchmarks (4) on 2026-12-04.** Scheduled runs fill in one section at a time, each as a pull request
+(Claude Code). **Status: outline, with GPU consumption (5.1, 6.1) drafted on 2026-12-03, a first pass of
+existing benchmarks (4) on 2026-12-04, and first drafts of theoretical metrics 1–3 (6.2–6.5) on 2026-12-06.** Scheduled runs fill in one section at a time, each as a pull request
 linked to issue #2. Sources are cited only as far as they were checked; anything taken from an abstract or a
 secondary source is marked *(not checked)*.
 
@@ -239,6 +239,86 @@ steps are counted separately (5.1).
 **Checking the theory later.** The lower bounds can be tested, and *τ*, *η*, *β* and idle power measured, in
 a short calibration on a real GPU (proposal in section 9).
 
+### 6.2 Common setting for metrics 1–3
+
+First draft, 2026-12-06. A controller is split into parts (for example one per leg). The parts and the links
+that carry values between them form a **communication graph**. A control step has period *T*. The scheme by
+which values move matters, and it differs between the works in section 4:
+
+- **One exchange per control step** (erg, checked in erg `erg/env.py`, `_exchange`, at commit `f641381`).
+  At step *t* each leg reads the messages sent at *t* − 1 or earlier, then sends its own. A message arrives
+  at *t* + 1 at the earliest, and later when the simulated network delays it; a leg keeps the newest
+  value from each sender. The legs form a ring (front-left, front-right, hind-right, hind-left), and each leg
+  exchanges with its two neighbours (erg `docs/design/2026-11-25-expected-differences.md`). gauss's
+  "neighbours only" form uses the neighbours in the body (gauss `docs/design/2026-11-27-scope-and-comparison.md`,
+  commit `ed5690b`). Whether its exchange is also once per step is to be confirmed in gauss.
+- **Several passes within one step** (Huang et al., 2020, section 4.3): values go from the leaves to the root
+  and back within the same step, so information crosses the whole body in one step, at the cost of
+  2 × depth sequential module evaluations.
+- **No exchange** (central): one controller reads every sensor in the same step.
+
+The metrics below are stated for the first scheme and say how they change for the others.
+
+### 6.3 Metric 1: information that must cross a cut in each control step
+
+**Definition.** Split the parts into two groups *A* and *B* (a cut). The **cut load** is the number of bytes
+per control step on links between *A* and *B*, in both directions. It is a property of the architecture,
+counted without running it. For a central controller, the matching count is the sensor data and commands that
+must reach and leave the one controller in each step.
+
+**Example (erg, counted from its design record).** A leg's message carries 11 values (gravity direction 3,
+angular velocity 3, foot contact 1, learned 4). On the wire it is 120 bytes: 24 bytes of header, 8 bytes of
+count and per-point fields, 88 bytes of values (erg `docs/design/2026-11-24-robot-and-comparison.md`). The cut
+between the front pair and the hind pair crosses two links of the ring, each used in both directions:
+4 messages, **480 bytes per step**, or 24,000 bytes per second at 50 Hz (352 bytes per step if only the values
+are counted). The matching count for erg's central form (all 12 servos on one bus) is to be taken from the
+servo bus protocol; it is not counted here.
+
+**Theory (to design).** The count above is what the design sends, not what the task needs. A lower bound on
+what must cross the cut for a given task performance is the open question. Two classical references on
+control with information spread over several controllers are candidates for the framework: Witsenhausen
+(1968) and Wang and Davison (1973). Only their bibliographic details were checked in this run; their content
+was not read, and no result of theirs is used yet.
+
+### 6.4 Metric 2: how far influence travels in one step, compared with the task's time scale
+
+**Definition.** Let *d*(*i*, *j*) be the number of links on the shortest path from part *i* to part *j*
+in the communication graph, and *k* the delay of one message in control steps beyond the one-step minimum.
+With one exchange per step, part *j*'s action can depend on part *i*'s sensors from step *t* no earlier than
+step *t* + *d*(*i*, *j*)(1 + *k*). The **influence time** is the largest such delay over all pairs, times
+*T*. It is compared with a time scale of the task, such as the duration of a step of a foot.
+
+**Example (erg).** The ring of four legs has a diameter of 2 links (a leg and the diagonally opposite leg).
+At *T* = 20 ms: 40 ms without extra delay, and up to 120 ms with erg's largest tested delay of 2 control steps
+per message (erg `docs/design/2026-11-24-robot-and-comparison.md`). erg's reward uses an air time of 0.2 s for a
+foot as its reference (`AIR_TARGET` in erg `erg/reward.py`). So information from one leg reaches the diagonal
+leg in 0.2 to 0.6 of that time. For the central form the influence time is zero links (one step), apart from
+sensor delay. For the scheme of Huang et al. it is also one step, but each step takes 2 × depth sequential
+evaluations.
+
+**Theory (to design).** Whether a task can tolerate a given influence time depends on how fast the body's
+coupled motion changes. The candidate measure is the ratio of influence time to the shortest time over which
+one leg's state affects another's through the body. How to obtain that time from a linearised model of the
+body is to be worked out.
+
+### 6.5 Metric 3: what each part can observe and act on
+
+**Definition.** For each part *i*, list its **observation set**: its own sensors, plus the contents of its
+neighbours' messages with their ages, plus anything relayed through those messages (only through learned
+values, and one step older per link). Compare it with the central controller's, which is every sensor at the
+current step.
+
+**Example (erg).** A leg sees its three joints (position, speed, load), its own IMU and foot contact, and
+from each of its two neighbours their gravity direction, angular velocity, foot contact and 4 learned values,
+at least one step old. It sees nothing of the diagonal leg directly. Anything from that leg can arrive only
+through a neighbour's learned values, at least two steps old.
+
+**Theory (to design).** For a linearised model of the body, two questions follow. Can the body's state that
+matters for the task be estimated from a part's observation set? And can the set of all parts, each acting
+only on its own joints, steer the body as a central controller can? Wang and Davison (1973) are the candidate
+reference for the second question (not yet read). A small worked example (a linearised quadruped standing,
+CPU only) is planned before any claim is made.
+
 ## 7. Gaps gal should fill
 
 To be written after sections 4 to 6.
@@ -301,6 +381,16 @@ Checked on 2026-12-03 unless marked otherwise.
   ICLR 2021 according to the arXiv comments). Abstract page read.
 - C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
   Manipulation", arXiv [2403.10506](https://arxiv.org/abs/2403.10506) (2024). Abstract page read.
+- H. S. Witsenhausen, "A Counterexample in Stochastic Optimum Control", *SIAM Journal on Control* 6(1),
+  131–147 (1968), DOI [10.1137/0306011](https://doi.org/10.1137/0306011). Bibliographic details checked with
+  Crossref; content not read.
+- S.-H. Wang, E. J. Davison, "On the stabilization of decentralized control systems", *IEEE Transactions on
+  Automatic Control* 18(5), 473–478 (1973), DOI [10.1109/TAC.1973.1100362](https://doi.org/10.1109/TAC.1973.1100362).
+  Bibliographic details checked with Crossref; content not read.
+- erg at commit `f641381`: `erg/env.py` (`_exchange`: one exchange per control step), `erg/reward.py`
+  (`AIR_TARGET`), `docs/design/2026-11-24-robot-and-comparison.md` (message contents and size, control period,
+  tested delays), `docs/design/2026-11-25-expected-differences.md` (the ring of neighbours).
+- gauss at commit `ed5690b`: `docs/design/2026-11-27-scope-and-comparison.md` (forms compared).
 - erg, `docs/design/2026-11-26-training.md` at commit `3bbd1c3`: actor and critic sizes (read in full).
 - PyTorch, `torch/utils/flop_counter.py` on the `main` branch,
   <https://github.com/pytorch/pytorch/blob/main/torch/utils/flop_counter.py>: the counting conventions above
