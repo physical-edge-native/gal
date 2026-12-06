@@ -2,7 +2,8 @@
 
 Date: 2026-12-01. Issue: [#2](https://github.com/physical-edge-native/gal/issues/2). Written by an AI assistant
 (Claude Code). **Status: outline, with GPU consumption (5.1, 6.1) drafted on 2026-12-03, a first pass of
-existing benchmarks (4) on 2026-12-04, and first drafts of theoretical metrics 1–3 (6.2–6.5) on 2026-12-06.** Scheduled runs fill in one section at a time, each as a pull request
+existing benchmarks (4) on 2026-12-04, first drafts of theoretical metrics 1–3 (6.2–6.5) on 2026-12-06, and of metrics 4–5 (6.6–6.7) on
+2026-12-07.** Scheduled runs fill in one section at a time, each as a pull request
 linked to issue #2. Sources are cited only as far as they were checked; anything taken from an abstract or a
 secondary source is marked *(not checked)*.
 
@@ -251,7 +252,10 @@ which values move matters, and it differs between the works in section 4:
   value from each sender. The legs form a ring (front-left, front-right, hind-right, hind-left), and each leg
   exchanges with its two neighbours (erg `docs/design/2026-11-25-expected-differences.md`). gauss's
   "neighbours only" form uses the neighbours in the body (gauss `docs/design/2026-11-27-scope-and-comparison.md`,
-  commit `ed5690b`). Whether its exchange is also once per step is to be confirmed in gauss.
+  commit `ed5690b`). gauss also exchanges once per step: messages sent at step *t* arrive at *t* + 1 plus
+  any extra delay, and each leg's neighbours are the other leg at the same end and the leg on the same side,
+  the same ring as erg (gauss `gauss/env.py`, module text and `_exchange_messages`, commit `10d835f`).
+  A gauss message carries the sender's foot contact and its learned values.
 - **Several passes within one step** (Huang et al., 2020, section 4.3): values go from the leaves to the root
   and back within the same step, so information crosses the whole body in one step, at the cost of
   2 × depth sequential module evaluations.
@@ -318,6 +322,60 @@ matters for the task be estimated from a part's observation set? And can the set
 only on its own joints, steer the body as a central controller can? Wang and Davison (1973) are the candidate
 reference for the second question (not yet read). A small worked example (a linearised quadruped standing,
 CPU only) is planned before any claim is made.
+
+### 6.6 Metric 4: error bounds when learned and classical parts are mixed
+
+First draft, 2026-12-07. This is the theory side of the comparison named G2-R in pena-meta
+(`decisions/2026-12-03-comparison-names-and-g2r.md`): an all-learned policy against a classical controller
+with a learned correction.
+
+**What dyne has proven, and for what** (dyne `docs-site/theory.md`, section "Learned regions that leave a
+residual", commit `72cd64e`). For the explicit heat scheme, let Φ be one step with exact training. When
+‖Φ‖∞ ≤ 1 and each step's learned output differs from the exact step by at most δ, the error after *n* steps
+is at most the initial error plus *n*·δ. Dyne proves ‖Φ‖∞ ≤ 1 for its heat schemes (for example *r* ≤ 1/2
+in one dimension, with classical and learned regions in any arrangement). It notes that the bound cannot be
+improved in general and that it says the error grows no faster than the defects add up, not that it stays
+small. This is a result for a linear field solver. It does not carry over to a robot as it stands.
+
+**The same structure for control (to design).** Let the closed loop with the classical controller alone
+be the reference, and let the learned correction change each step's command by at most δ. The bound has the
+same form if the closed loop's one-step map, from a deviation in state to the deviation one step later, has
+gain at most 1 in some norm. If the gain is at most λ < 1, the same argument gives a bound of
+λⁿ times the initial error plus δ/(1 − λ), which does not grow with *n* *(elementary; our derivation)*.
+For a legged robot the loop is nonlinear and switches with foot contacts, so such a gain holds at best
+locally, for example for a linearised standing or walking cycle. Finding where it holds, and with which
+norm, is the open part.
+
+**What the metric would report.** For a given classical controller and task: the gain λ of the classical
+loop (or that none below 1 was found), the largest correction δ the learned part makes, and the resulting
+bound, next to the measured deviation. erg's base controller (erg `docs/design/2026-11-27-base-controller.md`)
+is the first candidate classical part. This work follows erg's own G2-R experiments and does not repeat them.
+
+### 6.7 Metric 5: how cost grows with the size of the body
+
+First draft, 2026-12-07. Counts follow from the architecture and the body. With *P* parts, *N* joints and a
+communication graph with *E* links:
+
+| Quantity | Central network | Split, one exchange per step | Split, passes along a tree within a step (Huang et al.) |
+|---|---|---|---|
+| Inputs of one network | grow with *N* (all sensors) | fixed per part, plus its neighbours' messages | fixed per part, plus its children's or parent's messages |
+| Arithmetic per step | first layer grows with *N* at fixed width; more if the width must grow with the body (not known) | *P* times one part's network | about 2*P* module evaluations |
+| Messages per step | none | 2*E* (each link in both directions) | 2*E* |
+| Influence time (6.4) | one step | diameter of the graph, in steps | one step, but 2 × depth sequential evaluations |
+
+**The robots of gauss** (gauss `docs/design/2026-11-27-scope-and-comparison.md`, "The robots"):
+
+| Robot | Joints | Unit of split control | Graph | Diameter (links) |
+|---|---|---|---|---|
+| Quadrupeds (three sizes) | 12 | per leg (4) | ring of 4 | 2 |
+| Robot arm | 6–7 | per joint, neighbours along the chain | chain of 6–7 | 5–6 |
+| Humanoid | 19–29 | per limb (5: two legs, two arms, torso) | star around the torso *(our reading of "neighbours in the body tree")* | 2 |
+
+The arm is where the influence time is largest: with one exchange per step, the base joint hears from the
+last joint only after 5–6 steps, while a central controller sees all joints in the same step. For erg's
+quadruped the counted arithmetic is already lower for the central actor at this size (6.1: 47,232 against 13,344
+FLOPs per robot step). How the comparison moves with size depends on how wide each network must be for the
+task, which only training can tell; gauss's runs at three quadruped sizes will give the first data.
 
 ## 7. Gaps gal should fill
 
@@ -390,7 +448,11 @@ Checked on 2026-12-03 unless marked otherwise.
 - erg at commit `f641381`: `erg/env.py` (`_exchange`: one exchange per control step), `erg/reward.py`
   (`AIR_TARGET`), `docs/design/2026-11-24-robot-and-comparison.md` (message contents and size, control period,
   tested delays), `docs/design/2026-11-25-expected-differences.md` (the ring of neighbours).
-- gauss at commit `ed5690b`: `docs/design/2026-11-27-scope-and-comparison.md` (forms compared).
+- gauss at commit `ed5690b`: `docs/design/2026-11-27-scope-and-comparison.md` (forms compared); at commit
+  `10d835f`: the same record ("The robots") and `gauss/env.py` (message timing and neighbours).
+- dyne at commit `72cd64e`: `docs-site/theory.md` (the bound for learned regions that leave a residual) and
+  `theory/guarantee/README.md`.
+- erg, `docs/design/2026-11-27-base-controller.md` (named as a candidate classical part; not read in detail).
 - erg, `docs/design/2026-11-26-training.md` at commit `3bbd1c3`: actor and critic sizes (read in full).
 - PyTorch, `torch/utils/flop_counter.py` on the `main` branch,
   <https://github.com/pytorch/pytorch/blob/main/torch/utils/flop_counter.py>: the counting conventions above
