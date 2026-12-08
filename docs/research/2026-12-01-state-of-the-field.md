@@ -3,7 +3,7 @@
 Date: 2026-12-01. Issue: [#2](https://github.com/physical-edge-native/gal/issues/2). Written by an AI assistant
 (Claude Code). **Status: outline, with GPU consumption (5.1, 6.1) drafted on 2026-12-03, a first pass of
 existing benchmarks (4) on 2026-12-04, first drafts of theoretical metrics 1–3 (6.2–6.5) on 2026-12-06, and of metrics 4–5 (6.6–6.7) on
-2026-12-07; a first list of gaps (7) on 2026-12-08.** Scheduled runs fill in one section at a time, each as a pull request
+2026-12-07; a first list of gaps (7) on 2026-12-08, and a proposed first comparison (8) on 2026-12-09.** Scheduled runs fill in one section at a time, each as a pull request
 linked to issue #2. Sources are cited only as far as they were checked; anything taken from an abstract or a
 secondary source is marked *(not checked)*.
 
@@ -405,6 +405,36 @@ controllers; benchmarks that report inference cost on embedded hardware.
 Two architectures, one task, CPU only, small enough to run in CI. Metrics and pass conditions are fixed
 here before any measurement.
 
+First draft, 2026-12-09. Nothing here is built before 2027-02-21. The choice among the options is a
+level-1 question for the coordinator (section 9, question 2); the recommendation is written out in full so
+that it can be checked.
+
+**Options.**
+
+| Option | Architectures and task | What it tests first | Cost and risk |
+|---|---|---|---|
+| (a) **gauss's quadruped forms, metrics first** | Neighbours-only split and central MLP on the 12-joint quadruped of erg's size, as defined in gauss | Gaps G1 and G3 (section 7): counts (5.1), GPU bounds (6.1), cut load, influence time and observation sets (6.3–6.5) computed from the architecture definitions, checked against the numbers already counted by hand in this note | Cheapest. No training in CI beyond a short smoke run. Overlaps with gauss's own runs, so the task results come from gauss at a pinned commit and gal adds only the metrics |
+| (b) A planar chain of *N* joints (reaching) | Per-joint split along the chain against a central MLP, for *N* = 3, 5, 7 | Gaps G3 and G6: the influence time grows with *N* under one exchange per step (6.4, 6.7), so the effect on task performance can be measured against theory | New task and simulator setup; small enough for a CPU. Duplicates part of gauss's arm robot later |
+| (c) Classical controller plus learned correction against all-learned (G2-R) | erg's base controller with a learned correction against an all-learned policy | Gap G5: the bound of 6.6 against measured deviation | Waits for erg's own G2-R experiments and design choice (pena-meta `decisions/2026-12-03-comparison-names-and-g2r.md`) |
+
+**Recommendation: (a), then (b).** (a) is what gauss, gal's first user, needs. Its numbers can be checked
+against values already in this note, and it needs no new task. (b) follows as the first comparison where gal
+produces task results of its own, chosen because it isolates one effect (influence time) whose theory is
+written down. (c) waits for erg, as decided.
+
+**Pass conditions for (a), fixed now.** They concern the harness, not which architecture does better:
+
+1. The counted quantities equal the hand counts in this note: 5,904 and 6,672 multiply-adds per actor
+   evaluation, 47,232 and 13,344 FLOPs per robot step, 24,032 and 27,136 bytes of 32-bit weights (6.1);
+   480 bytes per step across the front/hind cut (6.3); a ring diameter of 2 links (6.4).
+2. Every count is cross-checked by a second method (for FLOPs, PyTorch's FLOP counter, 5.1), and the two agree
+   exactly.
+3. The same inputs give bit-identical outputs on repeated runs on one machine; whether results must also be
+   bit-identical across operating systems is decided in the first implementation issue (CLAUDE.md, design
+   premises).
+4. The whole check runs in CI on Linux, macOS and Windows on CPUs, in a time to be fixed in that issue.
+5. Results are reported for both forms in the same table, whichever form comes out ahead on each metric.
+
 ## 9. Open questions
 
 Questions for the coordinator (level 1) or the maintainer (level 2), each with options and a recommendation.
@@ -417,6 +447,9 @@ Questions for the coordinator (level 1) or the maintainer (level 2), each with o
    **Recommendation: (a)**, because gal does no implementation before 2027-02-21 and the harness gives the
    same networks for free. The price is to be quoted from the provider at the time; spending is recorded
    outside the public repository.
+2. **Which first comparison (level 1: a choice within the agreed scope).** Options (a), (b), (c) in
+   section 8. **Recommendation: (a) gauss's quadruped forms with gal's metrics first, then (b) a planar chain
+   of joints**, for the reasons given there.
 
 ## References
 
