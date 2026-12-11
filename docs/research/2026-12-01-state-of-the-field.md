@@ -106,7 +106,32 @@ PDF; section numbers are the paper's):
   layer widths are not given in the main text. Dynamic batching across independent modules is mentioned only
   as a speed-up (Appendix). This supports observation 2 in 4.4 for this paper.
 
-The other rows of 4.3 still rest on abstracts only.
+**MetaMorph (Gupta et al., 2022) from the full text** (arXiv version, 18 pages, read on 2026-12-12 as text
+extracted from the PDF; section numbers are the paper's):
+
+- *Architecture* (section 4, Appendix A.3, Table 1). Each module of the robot (a limb) becomes one token,
+  in depth-first order over the body's tree. A one-layer network embeds each token, and learned position
+  embeddings are added. A Transformer encoder with 5 layers, 1 attention head, embedding size 128 and
+  feed-forward size 1024 processes the sequence. Global sensing is embedded by a two-layer network (64, 64), and
+  actions are decoded per module. It is one central model that sees every module at every step, with no message
+  passing between separate controllers.
+- *Baselines* (section 5.2, Appendix A.3). A graph network adapted from NerveNet, with the same inputs and outputs,
+  differing only in the processing step. A two-layer network (64, 64) trained separately for each robot. The
+  paper states that all baselines and ablations have about the same number of parameters, about 3.3 million.
+- *Results* (section 5). Training on 100 robots in three MuJoCo environments, MetaMorph matches the average reward of
+  the per-robot networks on two of the three. The graph network saturates 2 to 3 times below MetaMorph. Zero-shot
+  results on unseen variations, and transfer, are reported.
+- *Cost reported*. Training compute is given once, to explain why Amorpheus was not run directly: about
+  1.5 GPU-days on an Nvidia RTX 2080 for MetaMorph against an estimated 30 GPU-days for Amorpheus' sequential
+  training, for 100 million steps (Appendix B.1). Parameter counts are given. We found no report of inference
+  cost, per-step latency or communication. Hardware failures are mentioned only as a motivation for zero-shot
+  generalisation (section 1).
+
+This qualifies observation 2 in 4.4 and gap G1 in section 7. One of the works that compare structure does report
+training compute and parameters. It does not report inference cost on a robot, which is what G1 is about.
+
+The Amorpheus row still rests on its abstract only. MetaMorph's report that a graph network saturates below a
+Transformer agrees in direction with Amorpheus' abstract. Both concern task reward across many bodies, not cost.
 
 **Still to survey:** graph-network controllers over the body (for example NerveNet, whose page on
 openreview.net could not be reached from the cloud session, so it is not cited yet), hierarchical locomotion controllers, classical
@@ -385,7 +410,7 @@ further reading, not a finding.
 
 | # | Gap | Evidence in this note | What gal would add |
 |---|---|---|---|
-| G1 | The cost of running a controller is not reported next to its task performance | 4.4 (abstracts of the suites); 4.3 (no parameter counts, compute, inference time or message volume found in Huang et al.) | Counts that do not depend on the machine (5.1), bounds on GPU time, memory and energy (6.1), reported with every result |
+| G1 | The cost of running a controller is not reported next to its task performance | 4.4 (abstracts of the suites); 4.3 (no parameter counts, compute, inference time or message volume found in Huang et al.; MetaMorph reports parameters and training GPU-days, but not inference cost or latency) | Counts that do not depend on the machine (5.1), bounds on GPU time, memory and energy (6.1), reported with every result |
 | G2 | Structure comparisons ask about generalisation across bodies, not about what splitting costs or saves on one body | 4.3 (Huang et al., MetaMorph, Amorpheus) | The same body and task under each architecture, with cost and communication counted |
 | G3 | Communication between parts is assumed perfect and instantaneous, or happens several times within a step | 4.3 (Huang et al.: two passes over the whole body per step); 6.2 (erg and gauss: one exchange per step, with delay and loss) | Cut load (6.3), influence time (6.4) and observation sets (6.5) as stated properties of each architecture, and runs under delay and loss |
 | G4 | A part failing, leaving or rejoining is not tested | 4.4; gal's measured metric 4 (section 5) | A shared protocol for failures, following erg's fault settings (erg `docs/design/2026-11-24-robot-and-comparison.md`, "Faults") and gauss's M4 (a controller that stops, holds its last target and comes back; reported with what one computer stopping does to the central form) |
@@ -484,8 +509,8 @@ Checked on 2026-12-03 unless marked otherwise.
   Reinforcement Learning", arXiv [2109.11978](https://arxiv.org/abs/2109.11978) (2021; CoRL 2021 according to
   the arXiv comments). Abstract page read.
 - A. Gupta, L. Fan, S. Ganguli, L. Fei-Fei, "MetaMorph: Learning Universal Controllers with Transformers",
-  arXiv [2203.11931](https://arxiv.org/abs/2203.11931) (2022; ICLR 2022 according to the arXiv comments).
-  Abstract page read.
+  arXiv [2203.11931](https://arxiv.org/abs/2203.11931) (2022; ICLR 2022 according to the arXiv comments and
+  the paper's header). Abstract page and full text (arXiv PDF) read.
 - V. Kurin, M. Igl, T. Rocktäschel, W. Boehmer, S. Whiteson, "My Body is a Cage: the Role of Morphology in
   Graph-Based Incompatible Control", arXiv [2010.01856](https://arxiv.org/abs/2010.01856) (2020, revised 2021;
   ICLR 2021 according to the arXiv comments). Abstract page read.
