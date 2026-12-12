@@ -48,8 +48,8 @@ hold and why. The list is fixed in the repository's design record before any mea
    training computation (counted as in measure C below, or as CPU time on a stated machine), and the same budget
    for tuning (number of configurations tried). A per-part model trained on less data per part is a consequence of
    the architecture and is reported, not corrected.
-4. **Same evaluation.** The same number of seeds (at least 5 where training is random; fewer only where the
-   repository's record gives the reason), the same evaluation episodes or test set, and the same numeric precision.
+4. **Same evaluation.** The same number of seeds (at least 5 where training is random; with fewer, no
+   difference can be claimed under section 3), the same evaluation episodes or test set, and the same numeric precision.
 5. **Model size: reported, and matched by a stated rule.** Parameters are reported for every set-up. They are
    either held equal, or chosen by a rule fixed in advance (for example gauss's width search: the smallest width at
    which most seeds reach the quality bound).
@@ -94,10 +94,12 @@ outcome that would refute it. For example: "at the quality bound, the per-leg sp
 central policy's environment steps (T)". The refuting outcome is reported with the same weight. Thresholds are
 the repository's and are fixed by the maintainer.
 
-**When two set-ups differ.** With *n* seeds per set-up, each set-up's result is given as its median and its range
-(lowest to highest seed). Two set-ups are said to **differ** on a measure only if their ranges do not overlap.
-Otherwise the result is **not distinguished**. A repository may fix a different rule in its design record (for
-example a statistical test) before measuring, and must say so. Counted measures (C, D) are exact and need no rule.
+**When two set-ups differ** (decided by the maintainer on 2026-12-12, option A; pull request #18). Each set-up's
+result is given as its median and its range (lowest to highest seed). Two set-ups are said to **differ** on a
+measure only when each was run with **at least 5 seeds** and their **per-seed ranges do not overlap**. Otherwise
+the result is reported as **"no difference shown"**. A statistical test is not used as the rule. The rule is the
+same for every effect study (stokes, phot, gauss). A mean and its standard error may be reported as extra
+information, but they do not decide "differ". Counted measures (C, D) are exact and need no rule.
 
 ## 4. Reporting
 
@@ -144,11 +146,7 @@ measures (C, D, L, G) to gauss's two forms. It follows this record.
 
 ## Questions for the maintainer
 
-1. **The rule for "differ"** (section 3): ranges over seeds that do not overlap, with at least 5 seeds.
-   Options: (a) this rule, simple and strict, so a small difference is reported as not distinguished;
-   (b) a statistical test fixed in each repository's record; (c) both, (a) as the headline. **Recommendation:
-   (a)**, because it needs no assumption about distributions, and 5 seeds are what the repositories can afford on
-   CPUs.
+1. ~~The rule for "differ"~~. **Decided on 2026-12-12: option (a)** (section 3).
 2. **Training computation as part of the equal budget** (1.3): equal data *and* equal computation may not both be
    possible when one set-up's model is much smaller. Options: (a) hold data equal and report computation; (b) hold
    both, with the smaller set-up allowed to stop early; (c) each repository chooses and states it. **Recommendation:
