@@ -1,7 +1,7 @@
 # Shared definitions for PENA's effect studies
 
 Date: 2026-12-11. Issue: [#17](https://github.com/physical-edge-native/gal/issues/17). Written by an AI assistant
-(Claude Code) for the maintainer. **Status: draft for the maintainer's review**: this is a shared definition and
+(Claude Code) for the maintainer. **Status: ready for the maintainer to merge; all three questions decided on 2026-12-12**: this is a shared definition and
 public wording. The maintainer merges it.
 
 ## Purpose
@@ -31,7 +31,8 @@ same weight as results where it does better.
 - **Set-up**: an architecture placed on devices (which device computes what, and which links carry what).
 - **Task**: what is predicted, estimated or controlled, with its inputs, its test conditions and its quality
   measure.
-- **Budget**: what may be spent to build an architecture for a task (data, compute, tuning).
+- **Budget**: what may be spent to build an architecture for a task (data, compute, tuning). No single budget is
+  fixed across set-ups; section 1, item 3 says how resources are compared.
 - **Run**: one training and evaluation of one set-up with one seed.
 
 ## 1. Conditions of a fair comparison
@@ -44,10 +45,19 @@ hold and why. The list is fixed in the repository's design record before any mea
 2. **Same sensors.** Every set-up may use only the sensors listed for the comparison, at the same rates, noise and
    resolution. A set-up may place them on different devices, but it may not get information the others cannot get.
    Exchanging values between devices is part of a set-up, not an extra sensor.
-3. **Same training budget.** The same amount of training data (samples, or environment steps), the same total
-   training computation (counted as in measure C below, or as CPU time on a stated machine), and the same budget
-   for tuning (number of configurations tried). A per-part model trained on less data per part is a consequence of
-   the architecture and is reported, not corrected.
+3. **Fair use of computing resources** (decided by the maintainer on 2026-12-12; pull request #18). No single
+   training budget is fixed. Instead:
+   - **Training on two axes.** Every learned set-up records its learning curve against **data** (simulation
+     steps, samples or epochs, as the study states) and against **computation** (operation counts, counted two
+     ways that must agree, as in measure C). Two **reading points**, an equal-data point and an
+     equal-computation point, are written in the repository's design record before measuring. The rule of
+     section 3 for "differ" is applied at each point. If the two points disagree, that is reported as a result.
+   - **Equal tuning effort.** Every set-up gets the same number of hyperparameter trials.
+   - **Inference in three columns** (measure C).
+   - **Wall-clock time** is recorded for reference only and is not used for conclusions.
+
+   A per-part model trained on less data per part is a consequence of the architecture and is reported, not
+   corrected.
 4. **Same evaluation.** The same number of seeds (at least 5 where training is random; with fewer, no
    difference can be claimed under section 3), the same evaluation episodes or test set, and the same numeric precision.
 5. **Model size: reported, and matched by a stated rule.** Parameters are reported for every set-up. They are
@@ -67,11 +77,11 @@ an **estimate**, labelled as such (section 5).
 | Id | Measure | Unit | How it is obtained |
 |---|---|---|---|
 | Q | **Quality** of the task: the repository's own quality measure (control: the quality bound of gauss; prediction: error against a reference solver at stated horizons; perception: error of the estimated state) | the task's unit | measured in simulation, on the test set |
-| C | **Computation** per step: multiply-adds (FLOPs = 2 × multiply-adds) and parameters, **per device** and **in total**; memory (parameters and the largest set of values alive at once) | operations, values, bytes | counted from the model's shapes; cross-checked by a second method that must agree exactly (for example PyTorch's FLOP counter) |
+| C | **Computation** per step: multiply-adds (FLOPs = 2 × multiply-adds) and parameters; memory (parameters and the largest set of values alive at once). For inference, reported in **three columns: total / the part that stays central (if any) / the largest edge device**. A purely central set-up has total = central and an empty edge column; a fully split set-up has an empty central column. The largest edge device is found by counting, not by role: it shows whether the set-up fits a small device (such as the ESP32) and what bounds the step. Data sent (D) is reported next to these columns | operations, values, bytes | counted from the model's shapes; cross-checked by a second method that must agree exactly (for example PyTorch's FLOP counter) |
 | D | **Data sent** per step: bytes on each link, the total, and the most loaded cut between two groups of devices; separately, raw sensor data that crosses from one owner's devices to another's | bytes per step | counted from the set-up's data flow at the stated encoding |
-| L | **Delay of one step**: from a sensor reading to the output that uses it | control or simulation steps, and milliseconds under a stated assumption | message delay counted in steps; computation time as a bound from C and a stated device rate; delay on real hardware is a limit (section 5) |
+| L | **Delay of one step**: from a sensor reading to the output that uses it | **simulation steps**, counted exactly (decided by the maintainer on 2026-12-12); milliseconds only as a value marked **upper-bound estimate** | message delay and computation counted in steps; a millisecond value, if given, comes from C and a stated device rate and is marked as an upper-bound estimate; delay on real hardware is a limit (section 5) |
 | R | **Robustness**: Q under message loss (0–30 %), extra message delay (0–2 steps, with jitter), and one device stopping and coming back | as Q | measured in simulation with a seeded network; the faults are fixed in the repository's record |
-| T | **Training cost**: data and computation until the quality bound is reached (or the full budget, if it is not) | samples or steps; operations or CPU time | logged |
+| T | **Training cost**: learning curves against data and against computation (section 1, item 3), read at the stated equal-data and equal-computation points | samples, steps or epochs; operations | logged; operations counted two ways; CPU time for reference only |
 | G | **GPU use** of the part that would run on a GPU | operations, bytes moved; time as a bound | counts from C and D; a lower bound on time from published peak rate and memory bandwidth (the roofline model), never a measured GPU time; upper bounds only where they can be justified (gal research note, section 6.1) |
 | E | **Energy** | joules per step | only on devices whose energy is measured: dyne's ESP32 measurement of the energy to send one bit and of one computation, applied to D and C; for other devices, a limit (section 5) |
 | P | **Price** of sensors and computers | currency class | only with assumed prices the maintainer has agreed to, with their sources (pena-meta decision of 2026-12-11, item 3); until then not reported |
@@ -86,8 +96,9 @@ Two kinds, both written in the repository's design record before any measurement
 1. The fairness conditions of section 1 hold, or each exception is stated.
 2. Counts (C, D) are reproduced exactly by two methods, and repeated runs on one machine give identical results.
 3. Every seed is reported. None is dropped after the fact.
-4. Each set-up was given its full budget. If a set-up does not reach the quality bound, that is reported as its
-   result; it is not given a larger budget.
+4. Each set-up was trained up to the limits stated in the repository's record (data, computation, hyperparameter
+   trials). If a set-up does not reach the quality bound within them, that is reported as its result; its limits
+   are not raised after the fact.
 
 **Hypothesis conditions**: each hypothesis is written as a measurable statement with a threshold, and with the
 outcome that would refute it. For example: "at the quality bound, the per-leg split needs at most *k* times the
@@ -129,11 +140,11 @@ fixes the details (tasks, thresholds, seeds) and may add measures.
 | Task | dyne's existing heat and wave solvers; predict the field | dyne's tutorial room, furnished; estimate the state around one robot moving on a fixed path: obstacle positions, the room's shape, nearby physical fields. The robot's control is not compared | erg's MuJoCo quadruped (at the commit erg has pinned) walking to a commanded velocity |
 | Set-ups | one large model; a swarm of small models (with and without a small global model); classical solvers in place where they suffice | the robot alone (computing on its own GPU, or sending to the cloud); the devices in the space alone; robot and devices sharing the work in one network | one controller per leg, exchanging values with its neighbours only; one policy that sees the whole body |
 | Sensors held equal (1.2) | the same sources, boundary and sensor readings for every set-up | a few devices in the space with distance sensors, thermometers and IMUs, and the robot's own sensors, the same in every set-up; no cameras | the same body sensors (joints, IMU, foot contact) for both forms |
-| Budget held equal (1.3) | training data and training computation | training data and computation, where a set-up learns | environment steps (gauss: 20 million per seed at erg's size) and tuning |
+| Training read on two axes (1.3) | epochs and operation counts; classical regions count inference only | only for its learned parts; inference computation and data sent are its main comparison | simulation (environment) steps and operation counts; equal hyperparameter trials |
 | Q | error against the finite-difference reference at stated horizons | accuracy of the estimated state | the quality bound fixed by the maintainer on 2026-12-04 (gauss) |
 | C, G | per device and on the central computer; GPU bound for the large model and the global model | per device; robot-side GPU bound; cloud share | per controller and per robot step; GPU bound for completeness |
 | D | values between neighbouring regions, and between regions and the global model | data sent to the robot and to the cloud; raw data crossing owners | messages between legs (the central form sends none) |
-| L | prediction step | delay of one step | control step (20 ms) and message delay in steps |
+| L | prediction steps | simulation steps of one estimation step | control steps (20 ms each) and message delay in steps |
 | R | a region's device stopping; loss and delay | devices removed; link to the robot lost | message loss and delay; one leg's controller stopping (gauss M4) |
 | T | training data and computation to reach the error threshold | where learning is used | environment steps to the quality bound |
 | E | from dyne's ESP32 measurements, for devices of that class | as stokes | from dyne's measurements, for the per-leg controllers if they are of that class |
@@ -144,12 +155,13 @@ gal's own first comparison (design record of 2026-12-10,
 [`2026-12-10-first-comparison-gauss-forms.md`](2026-12-10-first-comparison-gauss-forms.md)) applies the counted
 measures (C, D, L, G) to gauss's two forms. It follows this record.
 
-## Questions for the maintainer
+## Decisions by the maintainer (2026-12-12)
 
-1. ~~The rule for "differ"~~. **Decided on 2026-12-12: option (a)** (section 3).
-2. **Training computation as part of the equal budget** (1.3): equal data *and* equal computation may not both be
-   possible when one set-up's model is much smaller. Options: (a) hold data equal and report computation; (b) hold
-   both, with the smaller set-up allowed to stop early; (c) each repository chooses and states it. **Recommendation:
-   (a)** for gauss (environment steps already fixed), (c) for stokes and phot, stated in their records.
-3. **Delay in milliseconds** (L): give it only as a bound from counts and an assumed device rate, or leave it in
-   steps until hardware is available. **Recommendation: steps, plus a bound marked as such.**
+All three questions of the first draft were decided on 2026-12-12 and relayed by the coordinating agent in pull
+request #18:
+
+1. **The rule for "differ"**: at least 5 seeds and per-seed ranges that do not overlap; no statistical test as the
+   rule (section 3).
+2. **Fair use of computing resources**: training read on two axes at stated points; equal hyperparameter trials;
+   inference in three columns; wall-clock for reference only (section 1, item 3; measure C).
+3. **Delay of one step**: in simulation steps; milliseconds only as a marked upper-bound estimate (measure L).
