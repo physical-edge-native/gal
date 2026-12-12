@@ -44,7 +44,9 @@ hold and why. The list is fixed in the repository's design record before any mea
    quality measure, from the same seeds.
 2. **Same sensors.** Every set-up may use only the sensors listed for the comparison, at the same rates, noise and
    resolution. A set-up may place them on different devices, but it may not get information the others cannot get.
-   Exchanging values between devices is part of a set-up, not an extra sensor.
+   Exchanging values between devices is part of a set-up, not an extra sensor. Which sensors a comparison uses,
+   cameras included, is the repository's choice and is stated in its record. Leaving cameras out is never
+   presented as a principle of PENA (pena-meta `decisions/2026-12-11-vision.md`).
 3. **Fair use of computing resources** (decided by the maintainer on 2026-12-12; pull request #18). No single
    training budget is fixed. Instead:
    - **Training on two axes.** Every learned set-up records its learning curve against **data** (simulation
@@ -139,7 +141,7 @@ fixes the details (tasks, thresholds, seeds) and may add measures.
 |---|---|---|---|
 | Task | dyne's existing heat and wave solvers; predict the field | dyne's tutorial room, furnished; estimate the state around one robot moving on a fixed path: obstacle positions, the room's shape, nearby physical fields. The robot's control is not compared | erg's MuJoCo quadruped (at the commit erg has pinned) walking to a commanded velocity |
 | Set-ups | one large model; a swarm of small models (with and without a small global model); classical solvers in place where they suffice | the robot alone (computing on its own GPU, or sending to the cloud); the devices in the space alone; robot and devices sharing the work in one network | one controller per leg, exchanging values with its neighbours only; one policy that sees the whole body |
-| Sensors held equal (1.2) | the same sources, boundary and sensor readings for every set-up | a few devices in the space with distance sensors, thermometers and IMUs, and the robot's own sensors, the same in every set-up; no cameras | the same body sensors (joints, IMU, foot contact) for both forms |
+| Sensors held equal (1.2) | the same sources, boundary and sensor readings for every set-up | a few devices in the space with distance sensors, thermometers and IMUs, and the robot's own sensors, the same in every set-up. The first comparison starts without cameras; that is phot's choice for this comparison, not a PENA principle (pena-meta `decisions/2026-12-11-vision.md`) | the same body sensors (joints, IMU, foot contact) for both forms |
 | Training read on two axes (1.3) | epochs and operation counts; classical regions count inference only | only for its learned parts; inference computation and data sent are its main comparison | simulation (environment) steps and operation counts; equal hyperparameter trials |
 | Q | error against the finite-difference reference at stated horizons | accuracy of the estimated state | the quality bound fixed by the maintainer on 2026-12-04 (gauss) |
 | C, G | per device and on the central computer; GPU bound for the large model and the global model | per device; robot-side GPU bound; cloud share | per controller and per robot step; GPU bound for completeness |
