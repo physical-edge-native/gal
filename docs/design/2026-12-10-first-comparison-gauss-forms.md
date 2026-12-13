@@ -18,9 +18,11 @@ train them again: it takes gauss's task results at a pinned commit.
 |---|---|---|---|
 | The two forms (observations, actions, networks, message exchange) | gauss `gauss/env.py`, `gauss/train.py` | `10d835f` (2026-12-06) | read for this record |
 | erg's robot model used by gauss | gauss `gauss/models.py` (`Source` for `erg`) | erg `7c2f070c554eb8df5da7c2c8f750ce30692f81b0` | the merge of erg#67 (body layout L1), also listed in pena-meta `contracts.md`. The coordinator noted that the weekly check of 2026-12-07 (pena-meta#56) found gauss's erg-size results still use erg's body of 2026-11-29. Any result gal reports names this commit |
-| Task results (quality reached, environment steps) | gauss `docs/records/` and its run store | to be pinned when the runs gal reports are finished | gal reports them as gauss's, with gauss's commit |
+| Task results (quality reached, environment steps) | gauss `docs/records/2026-12-13-effect-study-control-results.md` and its run store `stage1-runs` | gauss code `c3dd4cd`, `205fc64`, `928bcba` (as that record lists); erg `7c2f070` | **updated 2026-12-14 (#21)**: gauss's control effect study (gauss#66). gal reports these results as gauss's, with gauss's commits. See "Update of 2026-12-14" below |
 
-If gauss moves its erg pin, or changes a form, gal's inputs move only through a new issue.
+If gauss moves its erg pin, or changes a form, gal's inputs move only through a new issue. On 2026-12-13 gauss
+moved its pin to erg `a8655b5` (pena-meta `contracts.md`, gauss#74). The effect study's results stay tied to
+`7c2f070` (coordinator's decision on gauss#74), so gal's comparison does too, until gauss re-runs it.
 
 ## The two architectures, as gauss defines them
 
@@ -78,11 +80,52 @@ Communication of the split form, counted from the definition above:
 (48 × 48, ReLU; for example 47,232 against 13,344 FLOPs per robot step), not gauss's forms. For gauss's forms the
 counts are those above. The note is to be corrected on #2 in a follow-up pull request.
 
+## Update of 2026-12-14: the forms as gauss's effect study ran them (#21)
+
+gauss's control effect study (gauss#66) changed three things against the forms above. Read from gauss `gauss/env.py`,
+`gauss/train.py` and `gauss/gait.py` at gauss `94f93ec` (2026-12-13) and from the study's records. The commits that
+produced the runs (`c3dd4cd`, `205fc64`, `928bcba`) were not checked out for this record.
+
+1. **A base gait for both forms** (gauss `docs/design/2026-12-11-effect-study-control.md`, "The base gait"). This is
+   a fixed trot whose joint targets each policy corrects. It is a classical part, declared and counted in C. gauss
+   counts it as 6 transcendental-function evaluations and 8 multiplications per leg per step
+   (`gait.OPERATIONS_PER_LEG`), so 24 and 32 per robot step.
+2. **The gait clock as input.** With the base gait on, gauss's code also appends the gait clock (the sine and
+   cosine of the gait's phase, 2 values) to the whole-body observation and to every leg's observation
+   (`env.py`: `n_clock = 2` when `base_gait` is set). The inputs become **63** for the central form and **38** per
+   leg.
+3. **The widths run:** split 32 × 32 and 64 × 64 per leg; central 256-128-64 and 512-256-128.
+
+Hand counts for the forms as run (same rules as above; FLOPs = 2 × multiply-adds; the base gait not included):
+
+| | Multiply-adds per controller | Per robot step | Parameters per controller | Bytes of 32-bit weights |
+|---|---|---|---|---|
+| Central 63 → 256 → 128 → 64 → 12 | 57,856 | 57,856 | 58,316 | 233,264 |
+| Central 63 → 512 → 256 → 128 → 12 | 197,632 | 197,632 | 198,540 | 794,160 |
+| Split 38 → 32 → 32 → 7 | 2,464 | 9,856 | 2,535 | 10,140 (shared) |
+| Split 38 → 64 → 64 → 7 | 6,976 | 27,904 | 7,111 | 28,444 (shared) |
+
+The general form for the split controller with the clock is *w*² + 45*w* multiply-adds and *w*² + 47*w* + 7
+parameters.
+
+**A difference to report to gauss (through the coordinator).** gauss's study records give the split widths as
+2,471 and 6,983 parameters per leg (results record, item 4), and give the inputs as 36 per leg and 61 for the
+central form (design record, "Inputs"). Those are the counts **without** the gait clock. If the clock is in the
+inputs of the runs, as gauss's code at `94f93ec` does with the base gait, the counts are 2,535 and 7,111 per leg,
+and 63 inputs for the central form. Both sizes are within `mlp-actor`'s limit of 8,192 parameters, so gauss's
+conclusion on that limit does not change. gauss's tests compare the counts with PyTorch's, so the code's counts
+are likely the ones used for the results' "equal computation" points. Which counts the runs used is for gauss to
+confirm. gal does not change gauss.
+
+Communication is unchanged: the gait clock is computed on each device and is not sent. Each message still carries
+5 values, and 20 values per step cross the front/hind cut.
+
 ## Pass conditions, fixed now
 
 These concern the harness, not which form does better.
 
-1. The harness's counts equal the hand counts above, exactly, for every width gauss reports.
+1. The harness's counts equal the hand counts above, exactly, for every width gauss reports (since 2026-12-14,
+   the table of the forms as run, including the gait clock where gauss's runs had it).
 2. Each count is cross-checked by a second method: gauss's `mlp_size`, and PyTorch's FLOP counter, which counts a
    matrix multiplication as 2·*m*·*n*·*k* (research note, 5.1). The methods agree exactly.
 3. Repeated runs on one machine give bit-identical outputs. Whether outputs must also be identical across operating
