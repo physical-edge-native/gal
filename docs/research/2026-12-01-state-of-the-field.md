@@ -130,8 +130,35 @@ extracted from the PDF; section numbers are the paper's):
 This qualifies observation 2 in 4.4 and gap G1 in section 7. One of the works that compare structure does report
 training compute and parameters. It does not report inference cost on a robot, which is what G1 is about.
 
-The Amorpheus row still rests on its abstract only. MetaMorph's report that a graph network saturates below a
-Transformer agrees in direction with Amorpheus' abstract. Both concern task reward across many bodies, not cost.
+**Amorpheus (Kurin et al., 2021) from the full text** (arXiv version, 20 pages, read on 2026-12-14 as text
+extracted from the PDF; section numbers are the paper's):
+
+- *What it tests* (section 3). It asks whether the body's structure, written into the graph along which messages
+  pass, is what makes Huang et al.'s modular policies (SMP) and NerveNet work. Each method gets three graphs: the
+  true body structure, a star (every limb joined to one node) and a line. For SMP, the star does as well as the true
+  structure. The line does worse, which the authors put down to information being lost at each hop through
+  fixed-size networks. For NerveNet, all variants do about equally well.
+- *Architecture* (section 4, Appendix A, Table 1). Amorpheus has a per-limb encoder and decoder, as in SMP, and is built on SMP's code. It replaces
+  the message passing along the tree with a Transformer over all limbs: 3 attention layers, 2 heads, hidden size
+  256. It ignores the body's structure, and the authors report that it clearly outperforms the graph-based
+  methods (section 6).
+- *Evaluation*. Three seeds per configuration, mean return and standard error (section 3). That is fewer than the
+  5 seeds the effect studies require (gal design record of 2026-12-11).
+- *Cost*. Not measured. The conclusion (section 6) names the Transformer's cost, which is quadratic in the number
+  of limbs, as a possible drawback. It argues that bodies have few limbs and that Transformers parallelise
+  better than SMP, which must process the tree level by level.
+
+*For gal (our reading).* Two findings bear on section 6:
+
+1. The line graph doing worse is evidence, in that setting, that more hops between parts cost task performance.
+   It supports measuring influence time (metric 2, 6.4).
+2. The star doing as well as the true structure suggests that the body's structure is not what makes messages
+   useful there.
+
+Neither finding is about one exchange per control step with delay, which is the scheme gauss and erg use (6.2).
+
+MetaMorph's report that a graph network saturates below a Transformer agrees in direction with Amorpheus. Both
+concern task reward across many bodies, not cost.
 
 **Still to survey:** graph-network controllers over the body (for example NerveNet, whose page on
 openreview.net could not be reached from the cloud session, so it is not cited yet), hierarchical locomotion controllers, classical
@@ -469,7 +496,9 @@ not which architecture does better:
 
 Questions for the coordinator (level 1) or the maintainer (level 2), each with options and a recommendation.
 
-1. **A short calibration on a real GPU (level 2: it costs money).** Rent one cloud GPU for about three hours
+1. *Decided by the maintainer on 2026-12-13: option (a), after 2027-02-21; until then gal uses lower bounds
+   from operation counts only and spends no money* (issue #2). **A short calibration on a real GPU (level 2: it
+   costs money).** Rent one cloud GPU for about three hours
    to measure kernel launch time, reached bandwidth and arithmetic rate for erg's two actors at batch sizes
    from 1 to about 65,000 rows, and power when idle and under load, so that 6.1's estimates become bounds.
    Options: (a) after 2027-02-21, when the first CPU harness exists and the scripts can be reused;
@@ -517,7 +546,8 @@ Checked on 2026-12-03 unless marked otherwise.
   the paper's header). Abstract page and full text (arXiv PDF) read.
 - V. Kurin, M. Igl, T. Rocktäschel, W. Boehmer, S. Whiteson, "My Body is a Cage: the Role of Morphology in
   Graph-Based Incompatible Control", arXiv [2010.01856](https://arxiv.org/abs/2010.01856) (2020, revised 2021;
-  ICLR 2021 according to the arXiv comments). Abstract page read.
+  ICLR 2021 according to the arXiv comments and the paper's header). Abstract page and full text (arXiv PDF)
+  read.
 - C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
   Manipulation", arXiv [2403.10506](https://arxiv.org/abs/2403.10506) (2024). Abstract page read.
 - H. S. Witsenhausen, "A Counterexample in Stochastic Optimum Control", *SIAM Journal on Control* 6(1),
