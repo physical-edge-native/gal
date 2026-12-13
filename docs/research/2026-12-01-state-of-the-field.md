@@ -3,7 +3,7 @@
 Date: 2026-12-01. Issue: [#2](https://github.com/physical-edge-native/gal/issues/2). Written by an AI assistant
 (Claude Code). **Status: outline, with GPU consumption (5.1, 6.1) drafted on 2026-12-03, a first pass of
 existing benchmarks (4) on 2026-12-04, first drafts of theoretical metrics 1–3 (6.2–6.5) on 2026-12-06, and of metrics 4–5 (6.6–6.7) on
-2026-12-07; a first list of gaps (7) on 2026-12-08, and a proposed first comparison (8) on 2026-12-09.** Scheduled runs fill in one section at a time, each as a pull request
+2026-12-07; a first list of gaps (7) on 2026-12-08, a proposed first comparison (8) on 2026-12-09, corrected on 2026-12-11.** Scheduled runs fill in one section at a time, each as a pull request
 linked to issue #2. Sources are cited only as far as they were checked; anything taken from an abstract or a
 secondary source is marked *(not checked)*.
 
@@ -405,9 +405,10 @@ controllers; benchmarks that report inference cost on embedded hardware.
 Two architectures, one task, CPU only, small enough to run in CI. Metrics and pass conditions are fixed
 here before any measurement.
 
-First draft, 2026-12-09. Nothing here is built before 2027-02-21. The choice among the options is a
-level-1 question for the coordinator (section 9, question 2); the recommendation is written out in full so
-that it can be checked.
+First draft, 2026-12-09. Nothing here is built before 2027-02-21. **The coordinator chose (a) first, then (b),
+with (c) waiting for erg** (level 1, issue #2, comment of 2026-12-08). The design record of (a) is
+[`../design/2026-12-10-first-comparison-gauss-forms.md`](../design/2026-12-10-first-comparison-gauss-forms.md);
+it supersedes the pass conditions below.
 
 **Options.**
 
@@ -422,11 +423,15 @@ against values already in this note, and it needs no new task. (b) follows as th
 produces task results of its own, chosen because it isolates one effect (influence time) whose theory is
 written down. (c) waits for erg, as decided.
 
-**Pass conditions for (a), fixed now.** They concern the harness, not which architecture does better:
+**Pass conditions for (a), as first proposed** (superseded by the design record). They concern the harness,
+not which architecture does better:
 
-1. The counted quantities equal the hand counts in this note: 5,904 and 6,672 multiply-adds per actor
-   evaluation, 47,232 and 13,344 FLOPs per robot step, 24,032 and 27,136 bytes of 32-bit weights (6.1);
-   480 bytes per step across the front/hind cut (6.3); a ring diameter of 2 links (6.4).
+1. The counted quantities equal the hand counts. *Correction (2026-12-11):* the first version of this item
+   listed erg's actors (48 × 48, ReLU: 47,232 against 13,344 FLOPs per robot step; 480 bytes across the
+   front/hind cut). Those are erg's numbers, not those of gauss's forms, which (a) compares. gauss's forms use
+   a central network of 61 → 256 → 128 → 64 → 12 and a split network of 36 → *w* → *w* → 7 with ELU, and
+   messages of 5 values. Their hand counts are in the design record (for example 57,344 multiply-adds per step
+   for the central form, and 9,600 for the split form at *w* = 32).
 2. Every count is cross-checked by a second method (for FLOPs, PyTorch's FLOP counter, 5.1), and the two agree
    exactly.
 3. The same inputs give bit-identical outputs on repeated runs on one machine; whether results must also be
@@ -447,9 +452,8 @@ Questions for the coordinator (level 1) or the maintainer (level 2), each with o
    **Recommendation: (a)**, because gal does no implementation before 2027-02-21 and the harness gives the
    same networks for free. The price is to be quoted from the provider at the time; spending is recorded
    outside the public repository.
-2. **Which first comparison (level 1: a choice within the agreed scope).** Options (a), (b), (c) in
-   section 8. **Recommendation: (a) gauss's quadruped forms with gal's metrics first, then (b) a planar chain
-   of joints**, for the reasons given there.
+2. **Which first comparison (level 1).** *Answered by the coordinator on 2026-12-08: (a) first, then (b);
+   (c) waits for erg.* Design record of (a): issue #14.
 
 ## References
 
