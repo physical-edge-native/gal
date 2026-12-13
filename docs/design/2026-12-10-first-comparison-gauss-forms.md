@@ -108,14 +108,12 @@ Hand counts for the forms as run (same rules as above; FLOPs = 2 × multiply-add
 The general form for the split controller with the clock is *w*² + 45*w* multiply-adds and *w*² + 47*w* + 7
 parameters.
 
-**A difference to report to gauss (through the coordinator).** gauss's study records give the split widths as
-2,471 and 6,983 parameters per leg (results record, item 4), and give the inputs as 36 per leg and 61 for the
-central form (design record, "Inputs"). Those are the counts **without** the gait clock. If the clock is in the
-inputs of the runs, as gauss's code at `94f93ec` does with the base gait, the counts are 2,535 and 7,111 per leg,
-and 63 inputs for the central form. Both sizes are within `mlp-actor`'s limit of 8,192 parameters, so gauss's
-conclusion on that limit does not change. gauss's tests compare the counts with PyTorch's, so the code's counts
-are likely the ones used for the results' "equal computation" points. Which counts the runs used is for gauss to
-confirm. gal does not change gauss.
+**A difference in gauss's written counts, confirmed and corrected.** gauss's study records first gave the split
+widths as 2,471 and 6,983 parameters per leg, with 36 inputs per leg and 61 for the central form, which are the
+counts without the gait clock. gal reported this on 2026-12-14. According to the coordinator, gauss confirmed from
+the runs' `config.json` that the runs had the clock in their inputs (38 and 63) and the counts in the table above.
+gauss corrected its records in gauss#77 (documents only; the results are unchanged because gauss's scripts read
+the sizes from each run's configuration). Both sizes are within `mlp-actor`'s limit of 8,192 parameters.
 
 Communication is unchanged: the gait clock is computed on each device and is not sent. Each message still carries
 5 values, and 20 values per step cross the front/hind cut.
