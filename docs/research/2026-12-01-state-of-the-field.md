@@ -160,8 +160,27 @@ Neither finding is about one exchange per control step with delay, which is the 
 MetaMorph's report that a graph network saturates below a Transformer agrees in direction with Amorpheus. Both
 concern task reward across many bodies, not cost.
 
+**4.5 Hierarchical controllers** (first pass, 2026-12-15; arXiv abstract pages only, full texts not read).
+These split the controller in **time** rather than over the body. A slow upper level sets goals, commands or
+modulation for a fast lower level.
+
+| Work | Structure (from the abstract) | Tasks | Relation to gal *(our reading)* |
+|---|---|---|---|
+| Heess et al., "Learning and Transfer of Modulated Locomotor Controllers" (2016) | A fast low-level network with proprioceptive sensing is pre-trained and then fixed. A slower high-level network modulates its inputs | Locomotion of a swimming snake, a quadruped and a humanoid in simulation; the abstract reports high-level tasks solved where an end-to-end network failed | The interface between the levels is a cut in time. Its load (values per slow step) and the lag it adds can be counted like metrics 1 and 2 |
+| Nachum, Gu, Lee, Levine, "Data-Efficient Hierarchical Reinforcement Learning" (HIRO, NeurIPS 2018 according to the arXiv comments) | The upper level proposes goals; the lower level is trained to reach them; both levels are trained off-policy | Simulated robots pushing objects and using them to reach targets | Concerns training data (measure T), not the cost of running the controller |
+| Jain, Iscen, Caluwaerts, "Hierarchical Reinforcement Learning for Quadruped Locomotion" (2019) | The upper level issues latent commands and chooses how long each runs, at a lower rate than the lower level, which drives the actuators from onboard sensors | Path following with a quadruped; the abstract reports transfer of the lower level to another task and validation on a real robot | The closest to gal's quadruped. A hierarchy could be combined with per-leg splitting (a slow whole-body level over fast per-leg levels), which none of the three abstracts describes |
+
+A fourth work often cited for hierarchical locomotion, Peng, Berseth, Yin and van de Panne, "DeepLoco" (*ACM
+Transactions on Graphics* 36(4), 2017, DOI [10.1145/3072959.3073602](https://doi.org/10.1145/3072959.3073602)),
+was checked with Crossref for its bibliographic details only. Its content is not used here.
+
+*For gal (our reading).* In gauss's control effect study (#21), the base gait and its clock already act as a fixed
+slow level under both forms' learned controllers. How gal's metrics treat a level boundary (as a cut in time, with a load
+and a lag) is to be stated in section 6 before any hierarchical set-up is compared.
+
 **Still to survey:** graph-network controllers over the body (for example NerveNet, whose page on
-openreview.net could not be reached from the cloud session, so it is not cited yet), hierarchical locomotion controllers, classical
+openreview.net could not be reached from the cloud session, so it is not cited yet), full texts of the hierarchical
+works above, classical
 controllers with a learned correction (the comparison named G2-R in pena-meta
 `decisions/2026-12-03-comparison-names-and-g2r.md`, which moves to gal after erg's design choice), and
 benchmarks of robot inference on embedded hardware. Their identifiers were not checked in this run, so they
@@ -548,6 +567,16 @@ Checked on 2026-12-03 unless marked otherwise.
   Graph-Based Incompatible Control", arXiv [2010.01856](https://arxiv.org/abs/2010.01856) (2020, revised 2021;
   ICLR 2021 according to the arXiv comments and the paper's header). Abstract page and full text (arXiv PDF)
   read.
+- Heess et al. (6 authors), "Learning and Transfer of Modulated Locomotor Controllers", arXiv
+  [1610.05182](https://arxiv.org/abs/1610.05182) (2016). Abstract page read.
+- Nachum, Gu, Lee, Levine, "Data-Efficient Hierarchical Reinforcement Learning", arXiv
+  [1805.08296](https://arxiv.org/abs/1805.08296) (2018; NeurIPS 2018 according to the arXiv comments). Abstract
+  page read.
+- Jain, Iscen, Caluwaerts, "Hierarchical Reinforcement Learning for Quadruped Locomotion", arXiv
+  [1905.08926](https://arxiv.org/abs/1905.08926) (2019). Abstract page read.
+- Peng, Berseth, Yin, Van De Panne, "DeepLoco", *ACM Transactions on Graphics* 36(4), 1–13 (2017),
+  DOI [10.1145/3072959.3073602](https://doi.org/10.1145/3072959.3073602). Bibliographic details checked with
+  Crossref; content not read.
 - C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
   Manipulation", arXiv [2403.10506](https://arxiv.org/abs/2403.10506) (2024). Abstract page read.
 - H. S. Witsenhausen, "A Counterexample in Stochastic Optimum Control", *SIAM Journal on Control* 6(1),
