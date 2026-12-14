@@ -429,6 +429,32 @@ quadruped the counted arithmetic is already lower for the central actor at this 
 FLOPs per robot step). How the comparison moves with size depends on how wide each network must be for the
 task, which only training can tell; gauss's runs at three quadruped sizes will give the first data.
 
+### 6.8 Boundaries between levels (hierarchical set-ups)
+
+First draft, 2026-12-15. Hierarchical controllers (section 4.5) split the computation in time: an upper level
+runs every *m* control steps and the lower level every step. gal treats the boundary between levels like a cut
+between parts, so that the same metrics apply:
+
+- **Load of the boundary (metric 1, measure D):** the values the upper level sends down per upper step, divided
+  by *m*, gives values per control step. If the lower level's state goes up, it is counted the same way. If the two
+  levels run on different devices, these are bytes on a link. If they run on one device, the values are still
+  counted, as the interface's width, but no data is sent.
+- **Lag of the boundary (metric 2, measure L):** a change sensed by the lower level reaches the upper level's output
+  after up to *m* control steps, plus any message delay if the levels are on different devices. The lower level's
+  reaction to its own sensors keeps the one-step delay. Both are stated in steps.
+- **Computation (measure C):** the upper level's operations are divided by *m* per control step, and reported in
+  the three columns of the shared definitions according to the device each level runs on.
+- **Combined with splitting over the body:** with a slow whole-body level over fast per-part controllers, the
+  influence time between two parts is the smaller of two paths. One is through their neighbours, at one link per
+  step. The other is up to the upper level and back down, at most 2*m* steps plus message delay.
+
+**Example (gauss's effect study, #21).** The base gait is a fixed upper level with no inputs. Its period is
+0.45 s (gauss `gauss/gait.py`, `PERIOD`), and it is computed on each leg's own device. It sends nothing, and it
+adds no lag to the legs' reaction to their sensors. Its computation is the classical part counted in the
+first-comparison record (6 transcendental-function evaluations and 8 multiplications per leg per step). A
+*learned* upper level, as in 4.5, would add both a load and a lag. That is where these definitions start to
+matter.
+
 ## 7. Gaps gal should fill
 
 First draft, 2026-12-08, drawn only from sections 4–6 of this note. Section 4 rests mostly on abstracts, and
