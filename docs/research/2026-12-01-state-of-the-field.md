@@ -170,6 +170,32 @@ modulation for a fast lower level.
 | Nachum, Gu, Lee, Levine, "Data-Efficient Hierarchical Reinforcement Learning" (HIRO, NeurIPS 2018 according to the arXiv comments) | The upper level proposes goals; the lower level is trained to reach them; both levels are trained off-policy | Simulated robots pushing objects and using them to reach targets | Concerns training data (measure T), not the cost of running the controller |
 | Jain, Iscen, Caluwaerts, "Hierarchical Reinforcement Learning for Quadruped Locomotion" (2019) | The upper level issues latent commands and chooses how long each runs, at a lower rate than the lower level, which drives the actuators from onboard sensors | Path following with a quadruped; the abstract reports transfer of the lower level to another task and validation on a real robot | The closest to gal's quadruped. A hierarchy could be combined with per-leg splitting (a slow whole-body level over fast per-leg levels), which none of the three abstracts describes |
 
+**Jain, Iscen and Caluwaerts (2019) from the full text** (arXiv version, 7 pages, read on 2026-12-16 as text
+extracted from the PDF; section numbers are the paper's):
+
+- *Robot and levels* (sections III–IV). A Minitaur quadruped with 8 actuated degrees of freedom, 2 per leg. Both
+  levels are **linear** networks.
+  - The upper level sees 4 values: position and heading. It outputs a latent command and a duration *d*.
+  - The lower level sees the state of 4 trajectory generators (8 values, one generator per leg), 4 IMU values
+    and the latent command. It outputs 8 motor positions and 8 parameters of the generators.
+  - The trajectory generators (the authors' earlier PMTG architecture) supply periodic leg motion and add the
+    recurrence and nonlinearity.
+- *Time scales* (section IV.B). The lower level runs every 6 ms. The upper level runs every *d* lower-level
+  steps, with *d* between 100 and 700, that is every 0.6–4.2 s.
+- *Training and comparison* (section IV.D, Fig. 5). Both levels are trained with Augmented Random Search, a
+  derivative-free method, and the best hyperparameters of each method are averaged over 5 training runs. Learning
+  curves are compared for a flat policy with the same inputs and the same trajectory generators, a hierarchy with
+  an expert-designed lower level, and the learned hierarchy. Policies were also run on the real robot.
+- *Not reported.* We found no computation counts, inference times or measurements of the interface between the
+  levels in the extracted text.
+
+*For gal (our reading).*
+- In the terms of 6.8, the boundary carries the latent command plus one duration, once every 100–700 control
+  steps. Its load per control step is therefore small. A change sensed by the lower level reaches the upper level
+  only after up to 700 steps (4.2 s).
+- The trajectory generators are a classical part under the learned lower level, like gauss's base gait (6.8).
+  Under the shared definitions they are declared and counted in measure C.
+
 A fourth work often cited for hierarchical locomotion, Peng, Berseth, Yin and van de Panne, "DeepLoco" (*ACM
 Transactions on Graphics* 36(4), 2017, DOI [10.1145/3072959.3073602](https://doi.org/10.1145/3072959.3073602)),
 was checked with Crossref for its bibliographic details only. Its content is not used here.
@@ -599,7 +625,7 @@ Checked on 2026-12-03 unless marked otherwise.
   [1805.08296](https://arxiv.org/abs/1805.08296) (2018; NeurIPS 2018 according to the arXiv comments). Abstract
   page read.
 - Jain, Iscen, Caluwaerts, "Hierarchical Reinforcement Learning for Quadruped Locomotion", arXiv
-  [1905.08926](https://arxiv.org/abs/1905.08926) (2019). Abstract page read.
+  [1905.08926](https://arxiv.org/abs/1905.08926) (2019). Abstract page and full text (arXiv PDF) read.
 - Peng, Berseth, Yin, Van De Panne, "DeepLoco", *ACM Transactions on Graphics* 36(4), 1–13 (2017),
   DOI [10.1145/3072959.3073602](https://doi.org/10.1145/3072959.3073602). Bibliographic details checked with
   Crossref; content not read.
