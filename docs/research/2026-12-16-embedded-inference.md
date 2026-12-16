@@ -2,8 +2,8 @@
 
 Date: 2026-12-16. Issue: [#2](https://github.com/physical-edge-native/gal/issues/2). Written by an AI assistant
 (Claude Code) in a scheduled night run. **Status: first pass.** It is kept as its own note so that it does not
-collide with open edits to the state-of-the-field note. Its findings are to be folded into that note's
-section 4 later.
+collide with open edits to the state-of-the-field note. Its findings are summarised in that note's
+section 4.6 (since 2026-12-17); this note keeps the details.
 
 ## Why
 
