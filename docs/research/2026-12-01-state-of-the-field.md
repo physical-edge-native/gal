@@ -209,8 +209,19 @@ openreview.net could not be reached from the cloud session, so it is not cited y
 works above, classical
 controllers with a learned correction (the comparison named G2-R in pena-meta
 `decisions/2026-12-03-comparison-names-and-g2r.md`, which moves to gal after erg's design choice), and
-benchmarks of robot inference on embedded hardware. Their identifiers were not checked in this run, so they
-are not cited yet.
+benchmarks of **control** policies on small devices. Their identifiers were not checked, so they are not cited
+yet.
+
+**4.6 Inference on small devices** (summary of
+[`2026-12-16-embedded-inference.md`](2026-12-16-embedded-inference.md), which holds the details and sources).
+MLPerf Tiny (Banbury et al., 2021) reports accuracy next to latency and energy per inference on ultra-low-power
+systems. None of its four tasks is robot control. Its position paper (2020) explains why fair benchmarking of
+such systems is hard. Both were read from their abstracts only. Within PENA, dyne has timed erg's per-leg policy
+in its `mlp-actor` component **on a PC** (52–427 µs per inference, depending on the build and interpreter). erg
+plans to measure the same policy on its ESP32-S3 boards. No benchmark of control policies on small devices was
+found in the first pass. *For gal (our reading):* a device measurement from erg's bench would let the "largest
+edge device" column of the shared definitions carry a measured time for one network shape. For other shapes it
+would be an estimate.
 
 ## 5. Measured metrics
 
