@@ -223,6 +223,22 @@ found in the first pass. *For gal (our reading):* a device measurement from erg'
 edge device" column of the shared definitions carry a measured time for one network shape. For other shapes it
 would be an estimate.
 
+**4.7 Classical controllers with a learned correction** (first pass, 2026-12-17; arXiv abstract pages only).
+This is the structure of the comparison named G2-R in pena-meta (`decisions/2026-12-03-comparison-names-and-g2r.md`),
+which moves to gal after erg's design choice.
+
+| Work | Structure (from the abstract) | Tasks | Relation to gal *(our reading)* |
+|---|---|---|---|
+| Silver, Allen, Tenenbaum, Kaelbling, "Residual Policy Learning" (2018) | A learned residual on top of a good but imperfect controller: hand-designed, or model-predictive with a known or learned model | Six simulated manipulation tasks with partial observability, sensor noise, model misspecification and miscalibrated controllers. The abstract says learning from scratch is data-inefficient or intractable there, without numbers | The direct form of G2-R. Its claim concerns training data (measure T); gal's shared definitions would read it at equal data and at equal computation |
+| Johannink et al. (9 authors), "Residual Reinforcement Learning for Robot Control" (2018) | The task is split into a part solved by conventional feedback control and a residual learned by reinforcement learning; the command is the sum of the two | A real block-assembly task with contacts and unstable objects | The same structure on a real robot. The abstract makes no claim about data efficiency |
+
+Two works already in this note use the same structure in locomotion: Jain et al. (2019, 4.5), whose learned
+policy modulates trajectory generators, and gauss's effect study with its base gait (6.8). The error bound of
+6.6 is the theory side of the same structure.
+
+A third identifier tried for this subsection (for trajectory generators modulated by a learned policy) pointed to
+an unrelated paper. That work is not cited until its identifier is checked.
+
 ## 5. Measured metrics
 
 Definitions, units, and how other work reports them.
@@ -640,6 +656,10 @@ Checked on 2026-12-03 unless marked otherwise.
 - Peng, Berseth, Yin, Van De Panne, "DeepLoco", *ACM Transactions on Graphics* 36(4), 1–13 (2017),
   DOI [10.1145/3072959.3073602](https://doi.org/10.1145/3072959.3073602). Bibliographic details checked with
   Crossref; content not read.
+- Silver, Allen, Tenenbaum, Kaelbling, "Residual Policy Learning", arXiv
+  [1812.06298](https://arxiv.org/abs/1812.06298) (2018). Abstract page read.
+- Johannink, Bahl, Nair, Luo et al. (9 authors), "Residual Reinforcement Learning for Robot Control", arXiv
+  [1812.03201](https://arxiv.org/abs/1812.03201) (2018). Abstract page read.
 - C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
   Manipulation", arXiv [2403.10506](https://arxiv.org/abs/2403.10506) (2024). Abstract page read.
 - H. S. Witsenhausen, "A Counterexample in Stochastic Optimum Control", *SIAM Journal on Control* 6(1),
