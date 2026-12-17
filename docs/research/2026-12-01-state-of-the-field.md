@@ -260,6 +260,25 @@ which moves to gal after erg's design choice.
 - The initial controllers (an MPC with a learned model, for example) have computation of their own, which
   measure C would count alongside the residual network.
 
+**Johannink et al. (2018) from the full text** (arXiv version, 8 pages, read on 2026-12-18 as text extracted from
+the PDF; section numbers are the paper's):
+
+- *Structure* (section III). The command is the sum of a fixed hand-engineered feedback controller and a learned
+  policy. The authors argue that the controller handles the part of the task that feedback control solves well,
+  such as position control, and the learned part handles contacts and objects. Learning uses a variant of TD3.
+- *Set-up* (section IV). Block insertion between two standing blocks without tipping them, with a 7-degree-of-
+  freedom Sawyer arm. In simulation the arm takes Cartesian position commands; on the real robot it runs a
+  compliant joint-space impedance controller.
+- *Results reported* (sections V–VI, Fig. 2). In simulation (10 random seeds, 95 % intervals) and on the real
+  robot, residual learning learns faster and ends better than learning alone, and better than the hand-engineered
+  controller. When the blocks' orientation is noisy, the hand-engineered controller fails, and residual learning
+  solves the task on the real robot in under 3 hours, about 8,000 samples (sections I and VI).
+- *Not reported.* We found no computation counts or comparisons at equal computation in the extracted text.
+
+*For gal (our reading).* As with Residual Policy Learning, the comparison is at equal data (measure T). The real
+robot's training time (under 3 hours) is the closest the two papers come to a cost figure, and it is wall-clock
+time, which gal's shared definitions record for reference only.
+
 Two works already in this note use the same structure in locomotion: Jain et al. (2019, 4.5), whose learned
 policy modulates trajectory generators, and gauss's effect study with its base gait (6.8). The error bound of
 6.6 is the theory side of the same structure.
@@ -687,7 +706,7 @@ Checked on 2026-12-03 unless marked otherwise.
 - Silver, Allen, Tenenbaum, Kaelbling, "Residual Policy Learning", arXiv
   [1812.06298](https://arxiv.org/abs/1812.06298) (2018). Abstract page and full text (arXiv PDF) read.
 - Johannink, Bahl, Nair, Luo et al. (9 authors), "Residual Reinforcement Learning for Robot Control", arXiv
-  [1812.03201](https://arxiv.org/abs/1812.03201) (2018). Abstract page read.
+  [1812.03201](https://arxiv.org/abs/1812.03201) (2018). Abstract page and full text (arXiv PDF) read.
 - C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
   Manipulation", arXiv [2403.10506](https://arxiv.org/abs/2403.10506) (2024). Abstract page read.
 - H. S. Witsenhausen, "A Counterexample in Stochastic Optimum Control", *SIAM Journal on Control* 6(1),
