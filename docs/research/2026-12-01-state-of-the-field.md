@@ -232,6 +232,34 @@ which moves to gal after erg's design choice.
 | Silver, Allen, Tenenbaum, Kaelbling, "Residual Policy Learning" (2018) | A learned residual on top of a good but imperfect controller: hand-designed, or model-predictive with a known or learned model | Six simulated manipulation tasks with partial observability, sensor noise, model misspecification and miscalibrated controllers. The abstract says learning from scratch is data-inefficient or intractable there, without numbers | The direct form of G2-R. Its claim concerns training data (measure T); gal's shared definitions would read it at equal data and at equal computation |
 | Johannink et al. (9 authors), "Residual Reinforcement Learning for Robot Control" (2018) | The task is split into a part solved by conventional feedback control and a residual learned by reinforcement learning; the command is the sum of the two | A real block-assembly task with contacts and unstable objects | The same structure on a real robot. The abstract makes no claim about data efficiency |
 
+**Residual Policy Learning (Silver et al., 2018) from the full text** (arXiv version, 12 pages, read on
+2026-12-18 as text extracted from the PDF; section numbers are the paper's):
+
+- *Structure* (section IV). The action is the initial policy's action plus a learned residual. The residual
+  network's last layer starts at zero, so training starts from the initial policy unchanged. The critic is
+  trained alone for a "burn-in" period first. The initial policies are hand-designed reactive policies and
+  model-predictive controllers, one of them using a learned model.
+- *Set-up* (section V). Simulated manipulation with a Fetch robot (push, slippery push, pick and place, and harder
+  tasks with a hook and complex objects). Learning uses DDPG with hindsight experience replay. Actor and critic
+  each have 3 fully connected layers of 256 units. Results are given as the mean and standard deviation over
+  5 random seeds.
+- *Results reported* (section V, Fig. 3).
+  - In two tasks, the residual policy reaches perfect success in roughly the same number of simulation steps as
+    learning from scratch, but does better before convergence. In one of them it needs about ten times fewer
+    samples to reach a success rate of 0.9.
+  - In the pick-and-place task with a badly tuned initial controller, it converges with roughly ten times fewer
+    samples.
+  - In the hardest tasks, learning from scratch does not succeed.
+- *Not reported.* We found no computation counts or run times, and no comparison at equal computation, in the
+  extracted text.
+
+*For gal (our reading).*
+- The data-efficiency claims are about samples to a success level (measure T, read at equal data).
+- How the comparison reads at equal computation, the second reading point of the shared definitions, is not
+  known from this paper.
+- The initial controllers (an MPC with a learned model, for example) have computation of their own, which
+  measure C would count alongside the residual network.
+
 Two works already in this note use the same structure in locomotion: Jain et al. (2019, 4.5), whose learned
 policy modulates trajectory generators, and gauss's effect study with its base gait (6.8). The error bound of
 6.6 is the theory side of the same structure.
@@ -657,7 +685,7 @@ Checked on 2026-12-03 unless marked otherwise.
   DOI [10.1145/3072959.3073602](https://doi.org/10.1145/3072959.3073602). Bibliographic details checked with
   Crossref; content not read.
 - Silver, Allen, Tenenbaum, Kaelbling, "Residual Policy Learning", arXiv
-  [1812.06298](https://arxiv.org/abs/1812.06298) (2018). Abstract page read.
+  [1812.06298](https://arxiv.org/abs/1812.06298) (2018). Abstract page and full text (arXiv PDF) read.
 - Johannink, Bahl, Nair, Luo et al. (9 authors), "Residual Reinforcement Learning for Robot Control", arXiv
   [1812.03201](https://arxiv.org/abs/1812.03201) (2018). Abstract page read.
 - C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
