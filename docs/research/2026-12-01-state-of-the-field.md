@@ -196,6 +196,32 @@ extracted from the PDF; section numbers are the paper's):
 - The trajectory generators are a classical part under the learned lower level, like gauss's base gait (6.8).
   Under the shared definitions they are declared and counted in measure C.
 
+**Heess et al. (2016) from the full text** (arXiv version, 13 pages, read on 2026-12-17 as text extracted from
+the PDF; section numbers are the paper's):
+
+- *Levels* (sections 1–2, Appendix A).
+  - The lower level sees only proprioceptive sensing. It is a feedforward network with three hidden layers
+    (tanh). For the snake and the quadruped it has 150 units per layer, and for the humanoid 300.
+  - The upper level sees everything, including exteroceptive information. It is a recurrent network (an LSTM)
+    with a perceptual encoder. Its output to the lower level is a bottleneck of 10 values, concatenated with the
+    lower level's second hidden layer.
+- *Time scales.* The upper level updates its signal every *K* simulation steps: *K* = 10 for the snake's transfer
+  tasks (section 4.2) and for the humanoid's high-level controller (Appendix). The overview figure uses
+  *K* = 2 as an example (section 1).
+- *Bodies* (section 4). A snake with 5 action dimensions, a quadruped with 8 (two joints per leg; 34 inputs to
+  the lower level) and a humanoid with 21.
+- *Procedure and comparison* (section 4.1). The lower level is pre-trained with a provisional upper level and
+  then frozen. A new upper level is trained for each transfer task with sparse rewards. Comparisons are with
+  feedforward or recurrent policies trained from scratch (2 layers of 300 units for the flat case) and with a
+  pre-trained network given a new input layer. Results use the best hyperparameters over an average of
+  5 repeated experiments.
+- *Not reported.* We found no computation counts or run times in the extracted text.
+
+*For gal (our reading).* In the terms of 6.8, the boundary carries 10 values every *K* steps (*K* = 10 in the
+transfer tasks named above). The lower level's own reaction is limited to proprioception, by design. This is
+the same separation of local and global sensing as split control over the body, but in time rather than over
+the body's parts.
+
 A fourth work often cited for hierarchical locomotion, Peng, Berseth, Yin and van de Panne, "DeepLoco" (*ACM
 Transactions on Graphics* 36(4), 2017, DOI [10.1145/3072959.3073602](https://doi.org/10.1145/3072959.3073602)),
 was checked with Crossref for its bibliographic details only. Its content is not used here.
@@ -697,7 +723,7 @@ Checked on 2026-12-03 unless marked otherwise.
   ICLR 2021 according to the arXiv comments and the paper's header). Abstract page and full text (arXiv PDF)
   read.
 - Heess et al. (6 authors), "Learning and Transfer of Modulated Locomotor Controllers", arXiv
-  [1610.05182](https://arxiv.org/abs/1610.05182) (2016). Abstract page read.
+  [1610.05182](https://arxiv.org/abs/1610.05182) (2016). Abstract page and full text (arXiv PDF) read.
 - Nachum, Gu, Lee, Levine, "Data-Efficient Hierarchical Reinforcement Learning", arXiv
   [1805.08296](https://arxiv.org/abs/1805.08296) (2018; NeurIPS 2018 according to the arXiv comments). Abstract
   page read.
