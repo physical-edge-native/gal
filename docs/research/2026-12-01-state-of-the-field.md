@@ -160,7 +160,8 @@ Neither finding is about one exchange per control step with delay, which is the 
 MetaMorph's report that a graph network saturates below a Transformer agrees in direction with Amorpheus. Both
 concern task reward across many bodies, not cost.
 
-**4.5 Hierarchical controllers** (first pass, 2026-12-15; arXiv abstract pages only, full texts not read).
+**4.5 Hierarchical controllers** (first pass, 2026-12-15, from arXiv abstract pages; full texts of Jain et al. and
+Heess et al. read since, below; HIRO's full text not read).
 These split the controller in **time** rather than over the body. A slow upper level sets goals, commands or
 modulation for a fast lower level.
 
@@ -230,13 +231,11 @@ was checked with Crossref for its bibliographic details only. Its content is not
 slow level under both forms' learned controllers. How gal's metrics treat a level boundary (as a cut in time, with a load
 and a lag) is to be stated in section 6 before any hierarchical set-up is compared.
 
-**Still to survey:** graph-network controllers over the body (for example NerveNet, whose page on
-openreview.net could not be reached from the cloud session, so it is not cited yet), full texts of the hierarchical
-works above, classical
-controllers with a learned correction (the comparison named G2-R in pena-meta
-`decisions/2026-12-03-comparison-names-and-g2r.md`, which moves to gal after erg's design choice), and
-benchmarks of **control** policies on small devices. Their identifiers were not checked, so they are not cited
-yet.
+**Still to survey** (updated 2026-12-19): graph-network controllers over the body (for example NerveNet, whose
+page on openreview.net could not be reached from the cloud session, so it is not cited yet); the full text of HIRO
+(Nachum et al., table above); and benchmarks of **control** policies on small devices (none found in the first
+pass, 4.6). The full texts of Jain et al. and Heess et al. (4.5) and the classical-plus-learned works (4.7, the
+comparison named G2-R) have been read.
 
 **4.6 Inference on small devices** (summary of
 [`2026-12-16-embedded-inference.md`](2026-12-16-embedded-inference.md), which holds the details and sources).
@@ -249,7 +248,8 @@ found in the first pass. *For gal (our reading):* a device measurement from erg'
 edge device" column of the shared definitions carry a measured time for one network shape. For other shapes it
 would be an estimate.
 
-**4.7 Classical controllers with a learned correction** (first pass, 2026-12-17; arXiv abstract pages only).
+**4.7 Classical controllers with a learned correction** (first pass, 2026-12-17, from arXiv abstract pages; full
+texts of both works read since, below).
 This is the structure of the comparison named G2-R in pena-meta (`decisions/2026-12-03-comparison-names-and-g2r.md`),
 which moves to gal after erg's design choice.
 
@@ -622,8 +622,9 @@ the whole field.
 architecture will gain or lose on them. In particular, 6.1 and 6.7 already show split control needing more
 arithmetic than the central actor for erg's quadruped; such results are reported in the same way as any other.
 
-**To check before relying on this list:** full texts of MetaMorph and Amorpheus; graph-network controllers
-(NerveNet); hierarchical controllers; works on robot control with communication delay or loss between
+**To check before relying on this list** (updated 2026-12-19; the full texts of MetaMorph, Amorpheus, two
+hierarchical works and two classical-plus-learned works have been read): graph-network controllers (NerveNet);
+the full text of HIRO; works on robot control with communication delay or loss between
 controllers; benchmarks that report inference cost on embedded hardware.
 
 ## 8. Proposed first comparison (for after 2027-02-21)
