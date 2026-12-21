@@ -161,7 +161,7 @@ MetaMorph's report that a graph network saturates below a Transformer agrees in 
 concern task reward across many bodies, not cost.
 
 **4.5 Hierarchical controllers** (first pass, 2026-12-15, from arXiv abstract pages; full texts of Jain et al. and
-Heess et al. read since, below; HIRO's full text not read).
+Heess et al. and HIRO read since, below).
 These split the controller in **time** rather than over the body. A slow upper level sets goals, commands or
 modulation for a fast lower level.
 
@@ -223,6 +223,35 @@ transfer tasks named above). The lower level's own reaction is limited to propri
 the same separation of local and global sensing as split control over the body, but in time rather than over
 the body's parts.
 
+**HIRO (Nachum et al., 2018) from the full text** (arXiv v4, 17 pages, read on 2026-12-22 as text extracted from
+the PDF; section numbers are the paper's):
+
+- *Levels* (section 3, Figure 2).
+  - The upper level observes the state and outputs a goal: a desired change of the state's positional part. Its
+    output is one goal every *c* steps. Between those steps, a fixed function shifts the goal so that the same
+    absolute target holds as the robot moves.
+  - The lower level observes the state and the goal and outputs the joint torques at every step. It is rewarded
+    for reaching the goal.
+  - In the simulated ant tasks, the goal covers all positional observations: the torso's position and
+    orientation and the limbs' joint positions (section 3.2, Figure 3).
+- *Networks* (Appendix C.1). Both levels use the network of the TD3 method with two hidden layers of 300 units.
+- *Time scales* (Appendix B, C.2). The simulator step is given as dt = 0.02 with a frame skip of 5. The
+  higher-level training step is every 10 environment steps. We did not find a numerical value of *c* in the
+  extracted text, so the training interval is not taken as *c* here.
+- *Tasks and comparison* (section 5, Table 1, Figure 4). A simulated ant gathers objects, or navigates a maze,
+  pushes a block or falls back onto a pushed block to reach a target. Episodes are 500 steps. Results are means
+  over 10 seeds with standard error, after 10 million training steps. The comparisons are with other
+  hierarchical methods (re-implemented variants of FeUdal Networks, SNN4HRL, VIME) and with variants of HIRO
+  itself (for example a lower level pre-trained and then frozen).
+- *Not reported.* We found no computation counts or run times in the extracted text.
+
+*For gal (our reading).*
+- In the terms of 6.8, the boundary carries one goal of the size of the positional state every *c* steps. For
+  the ant, that is larger than the 10 values of Heess et al. (above). Its load per control step depends on *c*,
+  which we could not confirm.
+- The paper's question is training data (measure T), not the cost of running the controller. Like the other
+  hierarchical works read here, it gives none of measures C, D or L.
+
 A fourth work often cited for hierarchical locomotion, Peng, Berseth, Yin and van de Panne, "DeepLoco" (*ACM
 Transactions on Graphics* 36(4), 2017, DOI [10.1145/3072959.3073602](https://doi.org/10.1145/3072959.3073602)),
 was checked with Crossref for its bibliographic details only. Its content is not used here.
@@ -232,9 +261,9 @@ slow level under both forms' learned controllers. How gal's metrics treat a leve
 and a lag) is to be stated in section 6 before any hierarchical set-up is compared.
 
 **Still to survey** (updated 2026-12-19): graph-network controllers over the body (for example NerveNet, whose
-page on openreview.net could not be reached from the cloud session, so it is not cited yet); the full text of HIRO
-(Nachum et al., table above); and benchmarks of **control** policies on small devices (none found in the first
-pass, 4.6). The full texts of Jain et al. and Heess et al. (4.5) and the classical-plus-learned works (4.7, the
+page on openreview.net could not be reached from the cloud session, and which was not found by title on arXiv or
+Crossref on 2026-12-22, so it is not cited yet); and benchmarks of **control** policies on small devices (none found in the first
+pass, 4.6). The full texts of Jain et al., Heess et al. and HIRO (4.5) and the classical-plus-learned works (4.7, the
 comparison named G2-R) have been read.
 
 **4.6 Inference on small devices** (summary of
@@ -622,9 +651,9 @@ the whole field.
 architecture will gain or lose on them. In particular, 6.1 and 6.7 already show split control needing more
 arithmetic than the central actor for erg's quadruped; such results are reported in the same way as any other.
 
-**To check before relying on this list** (updated 2026-12-19; the full texts of MetaMorph, Amorpheus, two
+**To check before relying on this list** (updated 2026-12-22; the full texts of MetaMorph, Amorpheus, three
 hierarchical works and two classical-plus-learned works have been read): graph-network controllers (NerveNet);
-the full text of HIRO; works on robot control with communication delay or loss between
+works on robot control with communication delay or loss between
 controllers; benchmarks that report inference cost on embedded hardware.
 
 ## 8. Proposed first comparison (for after 2027-02-21)
@@ -727,7 +756,7 @@ Checked on 2026-12-03 unless marked otherwise.
   [1610.05182](https://arxiv.org/abs/1610.05182) (2016). Abstract page and full text (arXiv PDF) read.
 - Nachum, Gu, Lee, Levine, "Data-Efficient Hierarchical Reinforcement Learning", arXiv
   [1805.08296](https://arxiv.org/abs/1805.08296) (2018; NeurIPS 2018 according to the arXiv comments). Abstract
-  page read.
+  page and full text (arXiv PDF, v4) read.
 - Jain, Iscen, Caluwaerts, "Hierarchical Reinforcement Learning for Quadruped Locomotion", arXiv
   [1905.08926](https://arxiv.org/abs/1905.08926) (2019). Abstract page and full text (arXiv PDF) read.
 - Peng, Berseth, Yin, Van De Panne, "DeepLoco", *ACM Transactions on Graphics* 36(4), 1–13 (2017),
