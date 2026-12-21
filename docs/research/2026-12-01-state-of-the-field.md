@@ -358,6 +358,38 @@ one given structure. We did not find, in the abstracts, a comparison of **struct
 different exchange patterns) at equal delay, which is what gal's measure M would show. This is to be checked
 against the full texts.
 
+**Gao et al. (2026) from the full text** (arXiv v3, 26 pages, read on 2026-12-22 as text extracted from the PDF;
+section numbers are the paper's):
+
+- *Setting* (section 3). Agents act on their own observations and on messages from the others. A message sent
+  at step *k* arrives *d* steps later. If several messages from one sender arrive at once, only the newest is kept.
+- *Bound* (Theorem 3.3; proof in Appendix C). The return lost by acting on the delayed message, instead of on a
+  timely reference message, is bounded by 2·*R*max/(1 − γ) times the expected discounted sum, over steps, of a term
+  built from the KL divergence between the agent's action distributions under the two messages. The term is a
+  square root of half that divergence, as we read the extracted equation. *R*max bounds the reward, and γ is the
+  discount factor. The theorem assumes bounded rewards and a joint policy that factorises across agents.
+- *Method* (section 4). A learned method (CDCMA) requests a message only when a learned estimate of its gain
+  minus its delay cost is positive. It predicts future observations and weights delayed messages by that
+  estimate.
+- *Delays and tasks* (section 5.1, Appendix E.2). The delay per ordered pair of agents and per step is drawn from
+  {1, …, 5} steps, from one of four distributions (easy to super hard), plus a delay-free setting. Messages are
+  always delivered; loss is named as future work (section 6). The tasks are two particle-world tasks (cooperative
+  navigation and predator–prey without seeing teammates) and two maps of SMAC, a StarCraft benchmark.
+- *Comparison* (Table 1). CDCMA and seven other communication methods share the same delay distributions and
+  delivery rules.
+  Results are means and standard deviations over **4** training seeds.
+- *Networks* (Appendix E.1, Table 4). The actor has 64 hidden units and the critic 128.
+- *Not reported.* We found no computation counts, run times or message sizes in the extracted text.
+
+*For gal (our reading).*
+- The bound links a per-step quantity (how much a delayed message changes the action distribution) to the loss
+  of task performance. It is a candidate theory side for the delay margin (measure M). It needs the policy's
+  action distributions under both messages, so it applies after training, not before.
+- With 4 seeds, the shared definitions' rule for "differ" (at least 5 seeds, per-seed ranges not overlapping)
+  could not be applied to Table 1 as reported. This is not a judgement of the paper's own claims.
+- The structure compared is the same in every row: one learned policy per agent, with differences only in how
+  messages are used. This confirms, for this work, the observation above.
+
 ## 5. Measured metrics
 
 Definitions, units, and how other work reports them.
@@ -786,7 +818,8 @@ Checked on 2026-12-03 unless marked otherwise.
 - Gama, Tolstaya, Ribeiro, "Graph Neural Networks for Decentralized Controllers", arXiv
   [2003.10280](https://arxiv.org/abs/2003.10280) (2020, v2). Abstract page read.
 - Gao, Liang, Hao, Ke, "Communication Gain and Delay Cost Under Cross-Timestep Delays in Cooperative Multi-Agent
-  Reinforcement Learning", arXiv [2604.03785](https://arxiv.org/abs/2604.03785) (2026, v3). Abstract page read.
+  Reinforcement Learning", arXiv [2604.03785](https://arxiv.org/abs/2604.03785) (2026, v3). Abstract page and full
+  text (arXiv PDF, v3) read.
 - Mednikov, Gal, "Decoupled Delay Compensation: Enhancing Pre-trained MARL Policies via Learned Dynamics
   Filtering", arXiv [2605.26286](https://arxiv.org/abs/2605.26286) (2026). Abstract page read.
 - Alves Neto, "Reinforcement Learning for Control Systems with Time Delays: A Comprehensive Survey", arXiv
