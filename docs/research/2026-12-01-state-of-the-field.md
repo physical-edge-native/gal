@@ -341,6 +341,23 @@ policy modulates trajectory generators, and gauss's effect study with its base g
 A third identifier tried for this subsection (for trajectory generators modulated by a learned policy) pointed to
 an unrelated paper. That work is not cited until its identifier is checked.
 
+**4.8 Learned control with delayed or lost messages between controllers** (first pass, 2026-12-22; arXiv
+abstract pages only, found by an arXiv search for delayed communication in multi-agent reinforcement learning and
+in decentralized robot control). Gap G3 (section 7) notes that the structure comparisons of 4.3 assume perfect
+communication, while erg and gauss exchange messages once per step with delay and loss.
+
+| Work | Structure (from the abstract) | Tasks | Relation to gal *(our reading)* |
+|---|---|---|---|
+| Gama, Tolstaya, Ribeiro, "Graph Neural Networks for Decentralized Controllers" (2020; submitted to ICASSP 2021 according to the arXiv comments) | Graph neural networks learned from data as decentralized controllers, adapted to delayed communication | Flocking of autonomous agents | Neighbour exchange with delay is the setting of split control over a body. The agents are separate robots, not parts of one body |
+| Gao, Liang, Hao, Ke, "Communication Gain and Delay Cost Under Cross-Timestep Delays in Cooperative Multi-Agent Reinforcement Learning" (2026, v3) | Splits a message's effect into a gain and a delay cost (a quantity they call CGDC). Gives a bound on the value lost to delayed messages: a discounted sum of the gap between the actions taken with timely and with delayed messages | Cooperative navigation, predator–prey, SMAC (a StarCraft benchmark), at several delay levels | The bound is of the same kind as gal's delay margin (measure M of the shared definitions): it ties delay to loss of task performance. None of its tasks is robot control |
+| Mednikov, Gal, "Decoupled Delay Compensation" (2026) | A state estimator (a learned transition model with a Kalman filter) inserted between delayed messages and an already trained policy, with no retraining | Multi-agent and continuous-control benchmarks with delay and packet loss (not named in the abstract) | An added classical-plus-learned part at execution time. Under the shared definitions its cost would be declared and counted in measure C |
+| Alves Neto, "Reinforcement Learning for Control Systems with Time Delays: A Comprehensive Survey" (2026) | Survey. Five families of methods for delays: state augmentation and history, recurrent policies, predictors and models, robust or randomised training, safe learning with constraints | — | A source for how other works handle delay. Names standardised benchmarking of delay as an open challenge |
+
+*First observation (our reading, from abstracts only).* These works study delay as something to compensate for in
+one given structure. We did not find, in the abstracts, a comparison of **structures** (central against split, or
+different exchange patterns) at equal delay, which is what gal's measure M would show. This is to be checked
+against the full texts.
+
 ## 5. Measured metrics
 
 Definitions, units, and how other work reports them.
@@ -653,8 +670,8 @@ arithmetic than the central actor for erg's quadruped; such results are reported
 
 **To check before relying on this list** (updated 2026-12-22; the full texts of MetaMorph, Amorpheus, three
 hierarchical works and two classical-plus-learned works have been read): graph-network controllers (NerveNet);
-works on robot control with communication delay or loss between
-controllers; benchmarks that report inference cost on embedded hardware.
+full texts of the works on delayed or lost messages (4.8, first pass from abstracts); benchmarks that
+report inference cost on embedded hardware.
 
 ## 8. Proposed first comparison (for after 2027-02-21)
 
@@ -766,6 +783,14 @@ Checked on 2026-12-03 unless marked otherwise.
   [1812.06298](https://arxiv.org/abs/1812.06298) (2018). Abstract page and full text (arXiv PDF) read.
 - Johannink, Bahl, Nair, Luo et al. (9 authors), "Residual Reinforcement Learning for Robot Control", arXiv
   [1812.03201](https://arxiv.org/abs/1812.03201) (2018). Abstract page and full text (arXiv PDF) read.
+- Gama, Tolstaya, Ribeiro, "Graph Neural Networks for Decentralized Controllers", arXiv
+  [2003.10280](https://arxiv.org/abs/2003.10280) (2020, v2). Abstract page read.
+- Gao, Liang, Hao, Ke, "Communication Gain and Delay Cost Under Cross-Timestep Delays in Cooperative Multi-Agent
+  Reinforcement Learning", arXiv [2604.03785](https://arxiv.org/abs/2604.03785) (2026, v3). Abstract page read.
+- Mednikov, Gal, "Decoupled Delay Compensation: Enhancing Pre-trained MARL Policies via Learned Dynamics
+  Filtering", arXiv [2605.26286](https://arxiv.org/abs/2605.26286) (2026). Abstract page read.
+- Alves Neto, "Reinforcement Learning for Control Systems with Time Delays: A Comprehensive Survey", arXiv
+  [2602.00399](https://arxiv.org/abs/2602.00399) (2026). Abstract page read.
 - C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
   Manipulation", arXiv [2403.10506](https://arxiv.org/abs/2403.10506) (2024). Abstract page read.
 - H. S. Witsenhausen, "A Counterexample in Stochastic Optimum Control", *SIAM Journal on Control* 6(1),
