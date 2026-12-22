@@ -390,6 +390,38 @@ section numbers are the paper's):
 - The structure compared is the same in every row: one learned policy per agent, with differences only in how
   messages are used. This confirms, for this work, the observation above.
 
+**Gama, Tolstaya and Ribeiro (2020) from the full text** (arXiv v2, 5 pages, read on 2026-12-23 as text extracted
+from the PDF; section numbers are the paper's):
+
+- *Information structure* (section 2, eq. 2). Each exchange with a neighbour takes one step. Agent *i* therefore
+  knows the state of an agent *k* hops away only as it was *k* steps ago. The controller is required to use only
+  this delayed, local information.
+- *Architectures* (section 3). A linear graph convolution, a graph convolutional network and a graph recurrent
+  network, each of one layer with *G* features, *K* filter taps and tanh. The *k*-th tap uses information from the
+  *k*-hop neighbourhood, gathered by *k* successive exchanges. A delayed-aggregation graph network from earlier
+  work is the fourth architecture compared. The same learned weights run on every agent.
+- *Training* (sections 2 and 4). Imitation learning: the networks are trained to copy an optimal **centralized**
+  controller, which needs every agent's position and velocity at once and is used only offline.
+- *Task* (section 4). Flocking of 50 point agents in the plane, which must reach one common velocity without
+  collisions. The sampling time is 0.01 s, trajectories last 2 s, and agents within 2 m of each other can
+  exchange messages. The authors assume the exchange fits within one sampling interval.
+- *Results* (Table 1, Fig. 1). Costs are means and standard deviations over 5 realisations of the dataset. The
+  optimal centralized controller's cost is 52 (±1). The linear convolution is about five times worse than the
+  nonlinear networks, according to the text. The tables are scrambled in the extracted text, so we do not quote
+  their other numbers. Larger communication radii give lower costs, which the authors explain as information
+  travelling "faster with less delay". Networks trained on 50 agents keep their cost on up to 100 agents.
+- *Not reported.* We found no computation counts, run times or message sizes in the extracted text.
+
+*For gal (our reading).*
+- Eq. 2 is the same information structure as influence time (6.4): with one exchange per step, what an agent
+  knows of a part *k* hops away is *k* steps old. The effect of the communication radius is a measured instance
+  of that metric changing task cost.
+- This is one of the few works found that sets a learned decentralized controller against a centralized one on
+  the same task and reports both costs. The centralized controller is a hand-derived optimum, not a learned
+  network at equal computation, so it is not a comparison of architectures under the shared definitions.
+- The agents are separate robots. Over one body, the neighbours and the hop counts would be fixed by the body's
+  structure, not by distance.
+
 ## 5. Measured metrics
 
 Definitions, units, and how other work reports them.
@@ -816,7 +848,7 @@ Checked on 2026-12-03 unless marked otherwise.
 - Johannink, Bahl, Nair, Luo et al. (9 authors), "Residual Reinforcement Learning for Robot Control", arXiv
   [1812.03201](https://arxiv.org/abs/1812.03201) (2018). Abstract page and full text (arXiv PDF) read.
 - Gama, Tolstaya, Ribeiro, "Graph Neural Networks for Decentralized Controllers", arXiv
-  [2003.10280](https://arxiv.org/abs/2003.10280) (2020, v2). Abstract page read.
+  [2003.10280](https://arxiv.org/abs/2003.10280) (2020, v2). Abstract page and full text (arXiv PDF, v2) read.
 - Gao, Liang, Hao, Ke, "Communication Gain and Delay Cost Under Cross-Timestep Delays in Cooperative Multi-Agent
   Reinforcement Learning", arXiv [2604.03785](https://arxiv.org/abs/2604.03785) (2026, v3). Abstract page and full
   text (arXiv PDF, v3) read.
