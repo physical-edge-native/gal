@@ -341,8 +341,8 @@ policy modulates trajectory generators, and gauss's effect study with its base g
 A third identifier tried for this subsection (for trajectory generators modulated by a learned policy) pointed to
 an unrelated paper. That work is not cited until its identifier is checked.
 
-**4.8 Learned control with delayed or lost messages between controllers** (first pass, 2026-12-22; arXiv
-abstract pages only, found by an arXiv search for delayed communication in multi-agent reinforcement learning and
+**4.8 Learned control with delayed or lost messages between controllers** (first pass, 2026-12-22, from arXiv
+abstract pages; full texts of all four read since, below; found by an arXiv search for delayed communication in multi-agent reinforcement learning and
 in decentralized robot control). Gap G3 (section 7) notes that the structure comparisons of 4.3 assume perfect
 communication, while erg and gauss exchange messages once per step with delay and loss.
 
@@ -445,6 +445,36 @@ PDF; section numbers and figure numbers are the paper's):
   delay tolerance would show in measure M. Without the estimator's size, C cannot be filled in from this paper.
 - As with the other works of 4.8, the controller's structure is fixed. The paper compares ways of handling delay,
   not architectures.
+
+**Alves Neto (2026), the delay survey, from the full text** (arXiv v1, 30 pages, read on 2026-12-24 as text
+extracted from the PDF; sections 2, 4 and 5 read closely, section 3 skimmed; section numbers are the paper's):
+
+- *Kinds of delay* (section 2). Observation, action and communication delays. In multi-agent control, an agent's
+  next state depends on its neighbours' states from τ steps earlier (eq. 3). Random delay, jitter and packet loss
+  are treated as part of the environment's dynamics, not as small disturbances (2.4). All of them make the
+  problem depend on history, so the Markov assumption no longer holds (2.5).
+- *Trade-offs* (section 4.1, the author's comparison, not measurements):
+  - State augmentation adds input dimensions as the delay grows.
+  - Recurrent policies are more compact but harder to train.
+  - Predictors depend on the accuracy of a learned model.
+  - Training over randomised delays costs more samples.
+  - Safe-learning methods may be conservative.
+- *Open challenges* (section 5):
+  - Formal stability guarantees for learned controllers under delay (5.1).
+  - Large and variable delays (5.2).
+  - In multi-agent systems, co-design of communication and control, and fixed or simplified communication
+    patterns in most frameworks (5.3).
+  - **No standard benchmark** for learning under delay (5.5). Most studies use custom environments with their
+    own delay models, so results are hard to compare. Delayed variants of pendulum, cart-pole and MuJoCo
+    locomotion tasks are common. The survey asks for benchmark suites that vary delay size, jitter and packet
+    loss in single-agent and multi-agent control.
+
+*For gal (our reading).*
+- Section 5.5 supports gap G3: gal's measure M (delay margin, varied one step at a time with a stated limit and
+  seeded network) is one such systematic variation. It would be applied across architectures, not across
+  delay-handling methods.
+- The survey covers how a given controller copes with delay. It does not compare central and split structures.
+  This matches what the other works of 4.8 show.
 
 ## 5. Measured metrics
 
@@ -758,7 +788,7 @@ arithmetic than the central actor for erg's quadruped; such results are reported
 
 **To check before relying on this list** (updated 2026-12-22; the full texts of MetaMorph, Amorpheus, three
 hierarchical works and two classical-plus-learned works have been read): graph-network controllers (NerveNet);
-full texts of the works on delayed or lost messages (4.8, first pass from abstracts); benchmarks that
+section 3 of the delay survey (4.8, skimmed); benchmarks that
 report inference cost on embedded hardware.
 
 ## 8. Proposed first comparison (for after 2027-02-21)
@@ -880,7 +910,8 @@ Checked on 2026-12-03 unless marked otherwise.
   Filtering", arXiv [2605.26286](https://arxiv.org/abs/2605.26286) (2026). Abstract page and full text (arXiv
   PDF, v1) read.
 - Alves Neto, "Reinforcement Learning for Control Systems with Time Delays: A Comprehensive Survey", arXiv
-  [2602.00399](https://arxiv.org/abs/2602.00399) (2026). Abstract page read.
+  [2602.00399](https://arxiv.org/abs/2602.00399) (2026). Abstract page and full text (arXiv PDF, v1) read; sections
+  2, 4 and 5 closely, section 3 skimmed.
 - C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
   Manipulation", arXiv [2403.10506](https://arxiv.org/abs/2403.10506) (2024). Abstract page read.
 - H. S. Witsenhausen, "A Counterexample in Stochastic Optimum Control", *SIAM Journal on Control* 6(1),
