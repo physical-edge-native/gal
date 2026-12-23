@@ -422,6 +422,30 @@ from the PDF; section numbers are the paper's):
 - The agents are separate robots. Over one body, the neighbours and the hop counts would be fixed by the body's
   structure, not by distance.
 
+**Mednikov and Gal (2026) from the full text** (arXiv v1, 8 pages, read on 2026-12-24 as text extracted from the
+PDF; section numbers and figure numbers are the paper's):
+
+- *Setting.* A message from agent *j* to agent *i* sent at step *t* arrives at *t* + τ, where τ is a random delay.
+  Messages can be dropped. The figure of the method shows three cases: ordinary delay, several packets arriving
+  at once, and loss (Fig. 1).
+- *Method.* Between the delayed messages and a policy trained without delay, each agent runs an estimator of its
+  neighbours' current state. The estimator is a learned recurrent transition model (a GRU, gated recurrent unit)
+  inside a Kalman filter. To save computation, the transition Jacobian is approximated by the identity matrix.
+  When messages stop, the estimator predicts open loop. The policy is not retrained.
+- *Tasks and comparison.* Multi-agent particle tasks (MPE, against a published delay-compensation method on
+  QMIX), VMAS and multi-agent MuJoCo tasks (Walker2D and Reacher are named; a task called Buzz Wire also appears)
+  with MAPPO-style policies. Ablations compare with a first-order kinematic Kalman filter and with the GRU alone,
+  under three levels of injected noise. Results are reported over 8 seeds with 50 evaluation episodes each.
+- *Not found.* We did not find, in the extracted text, the numerical delays or loss rates used, the estimator's
+  size, or its computation per step. The paper states the cost argument (identity Jacobian) without a count.
+
+*For gal (our reading).*
+- This is a classical part (the Kalman filter) wrapped around a learned part (the GRU), added at execution time
+  to a learned controller. Under the shared definitions, its computation belongs in measure C and its effect on
+  delay tolerance would show in measure M. Without the estimator's size, C cannot be filled in from this paper.
+- As with the other works of 4.8, the controller's structure is fixed. The paper compares ways of handling delay,
+  not architectures.
+
 ## 5. Measured metrics
 
 Definitions, units, and how other work reports them.
@@ -853,7 +877,8 @@ Checked on 2026-12-03 unless marked otherwise.
   Reinforcement Learning", arXiv [2604.03785](https://arxiv.org/abs/2604.03785) (2026, v3). Abstract page and full
   text (arXiv PDF, v3) read.
 - Mednikov, Gal, "Decoupled Delay Compensation: Enhancing Pre-trained MARL Policies via Learned Dynamics
-  Filtering", arXiv [2605.26286](https://arxiv.org/abs/2605.26286) (2026). Abstract page read.
+  Filtering", arXiv [2605.26286](https://arxiv.org/abs/2605.26286) (2026). Abstract page and full text (arXiv
+  PDF, v1) read.
 - Alves Neto, "Reinforcement Learning for Control Systems with Time Delays: A Comprehensive Survey", arXiv
   [2602.00399](https://arxiv.org/abs/2602.00399) (2026). Abstract page read.
 - C. Sferrazza et al. (5 authors), "HumanoidBench: Simulated Humanoid Benchmark for Whole-Body Locomotion and
