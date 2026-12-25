@@ -768,14 +768,14 @@ matter.
 
 First draft, 2026-12-08, drawn only from sections 4–6 of this note; evidence updated on 2026-12-18 with the
 works of 4.3, 4.5 and 4.7 read in full since then (MetaMorph, Amorpheus, Jain et al., Residual Policy Learning,
-Johannink et al.). Each gap is still a working hypothesis, drawn from the works read so far, not a survey of
+Johannink et al.), and on 2026-12-24 for G3 with the works of 4.8. Each gap is still a working hypothesis, drawn from the works read so far, not a survey of
 the whole field.
 
 | # | Gap | Evidence in this note | What gal would add |
 |---|---|---|---|
 | G1 | The cost of running a controller is not reported next to its task performance | 4.4 (abstracts of the suites); 4.3 (no parameter counts, compute, inference time or message volume found in Huang et al.; MetaMorph reports parameters and training GPU-days, but not inference cost or latency); 4.5 and 4.7 (no computation counts or inference times found in Jain et al., Residual Policy Learning or Johannink et al.) | Counts that do not depend on the machine (5.1), bounds on GPU time, memory and energy (6.1), reported with every result |
 | G2 | Structure comparisons ask about generalisation across bodies, not about what splitting costs or saves on one body | 4.3 (Huang et al., MetaMorph, Amorpheus) | The same body and task under each architecture, with cost and communication counted |
-| G3 | Communication between parts is assumed perfect and instantaneous, or happens several times within a step | 4.3 (Huang et al.: two passes over the whole body per step); 6.2 (erg and gauss: one exchange per step, with delay and loss) | Cut load (6.3), influence time (6.4) and observation sets (6.5) as stated properties of each architecture, and runs under delay and loss |
+| G3 | Communication between parts is assumed perfect and instantaneous, or happens several times within a step | 4.3 (Huang et al.: two passes over the whole body per step); 6.2 (erg and gauss: one exchange per step, with delay and loss); 4.8 (works that do model delay or loss handle it within one fixed structure, between separate agents rather than parts of one body; Gama et al. tie hop count to information age but compare with a hand-derived central optimum; the delay survey reports no standard delay benchmark) | Cut load (6.3), influence time (6.4) and observation sets (6.5) as stated properties of each architecture, and runs under delay and loss: the delay margin (measure M of the shared definitions) compared **across** architectures at equal delay |
 | G4 | A part failing, leaving or rejoining is not tested | 4.4; gal's measured metric 4 (section 5) | A shared protocol for failures, following erg's fault settings (erg `docs/design/2026-11-24-robot-and-comparison.md`, "Faults") and gauss's M4 (a controller that stops, holds its last target and comes back; reported with what one computer stopping does to the central form) |
 | G5 | Mixing a classical controller with a learned correction has no stated error bound for robots | 6.6 (dyne's bound covers linear field solvers only) | The bound's structure for a closed loop, with the gain found or reported as not found, next to measured deviation |
 | G6 | How the comparison moves with the size and kind of body is not counted | 6.7 | The scaling table filled for gauss's robots, with network widths taken from training |
