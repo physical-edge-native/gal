@@ -273,7 +273,9 @@ systems. None of its four tasks is robot control. Its position paper (2020) expl
 such systems is hard. Both were read from their abstracts only. Within PENA, dyne has timed erg's per-leg policy
 in its `mlp-actor` component **on a PC** (52–427 µs per inference, depending on the build and interpreter). erg
 plans to measure the same policy on its ESP32-S3 boards. No benchmark of control policies on small devices was
-found in the first pass. *For gal (our reading):* a device measurement from erg's bench would let the "largest
+found. A second pass (2026-12-25, abstracts only) found three single works with device timings for learned
+controllers, two of them on ESP32 boards; each uses its own task, network and device, and none compares central
+and split structures. *For gal (our reading):* a device measurement from erg's bench would let the "largest
 edge device" column of the shared definitions carry a measured time for one network shape. For other shapes it
 would be an estimate.
 
