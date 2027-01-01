@@ -24,7 +24,7 @@ budget:
 | 2 | What happens when **one leg's board stops** for a second and comes back, and when the **central device** (for the Structure-Native Model: the global model's device) stops? | R, R-g and its counterpart, K, K-g, U |
 | 3 | How much **computation sits on the largest board**, and does it fit an ESP32-S3 in one 20 ms control period? | C in three columns, H2 |
 | 4 | What does the **global model add**? | SNM against the same per-leg models without it (SNM−g) |
-| 5 | How well does each **follow speed commands**, and **recover from a push**? | Q as erg's walking tests L1–L3, plus a push added to the faults (section 4) |
+| 5 | How well does each **follow speed commands**, and **recover from a push**? | Q as erg's walking tests L1–L3, plus a push added to the faults (section 4); the quadruped measures W1–W9 (#60) |
 | 6 | How much **training** does each need to get there? | T at equal data and at equal computation |
 
 ## 2. Set-ups, taken from erg's ablation study
@@ -108,12 +108,54 @@ with the same delay. This is an open point (section 7).
   - To be measured on the first set-up before the rest.
 - **No spending.** Nothing is rented. CPU only.
 
-## 6. A second body (a later step)
+## 6. A second body: another quadruped (a later step)
 
-So that a finding is not about one robot only, the same comparison is then run on a body of another kind: **an arm**
-(for example a planar or 6-joint arm reaching targets in MuJoCo), with one small model per joint or per pair of joints
-plus one global model, against a central policy. It is fixed in its own record after the erg results. gauss had
-started an arm robot before it stopped; whether any of it can be reused is to be checked then.
+On 2027-01-01 the maintainer decided that gal mainly studies four-legged robots. So the second body is **another
+quadruped, of a different size and mass**. An arm is no longer planned. So that a finding is not about one robot only,
+the same comparison is run on it, with the same measures, after the erg results.
+
+**Candidates from MuJoCo Menagerie** (google-deepmind/mujoco_menagerie at commit `75baad4`, read 2027-01-01):
+
+- The licences are those of each model's `LICENSE` file:
+  - "BSD 3-clause" means the three-clause BSD text, including the clause against using the names to endorse.
+  - "Apache-2.0" means the Apache License, version 2.0. No licence limits the use to non-commercial.
+- Masses and heights were measured from the models.
+- **Cost** is the time to simulate 1 s with MuJoCo 4.0.1, on one thread of this cloud session. The robot stands
+  under its own position servos, with no policy. This is the physics only, the best of 3 runs.
+
+| Model | Licence | Mass (kg) | Base height at start (m) | Time step (s) | Cost of 1 s simulated (ms) |
+|---|---|---|---|---|---|
+| erg (for comparison) | MIT OR Apache-2.0 | 1.33 | 0.157 | 0.002 | 8.1 |
+| **ANYbotics ANYmal C** | BSD 3-clause | 44.97 | 0.620 | 0.002 | 8.7 |
+| Unitree Go1 | BSD 3-clause | 12.74 | 0.270 | 0.002 | 9.3 |
+| Unitree A1 | BSD 3-clause | 12.45 | 0.270 | 0.002 | 10.1 |
+| Google Barkour vB | Apache-2.0 | 14.50 | 0.280 | 0.001 | 23.2 |
+
+Also in Menagerie, and not proposed:
+- ANYmal B (33.3 kg): an older version of ANYmal C.
+- Boston Dynamics Spot (50.3 kg): near ANYmal C in size.
+- Unitree Go2 (15.2 kg) and Rainbow Robotics RBQ-10 (40.7 kg): in this test they did not stand under their own
+  servos within 1 s, so their cost was not measured fairly.
+- Barkour v0: an older version of Barkour vB.
+
+**Recommended: ANYmal C**, with Unitree Go1 as the alternative.
+
+- **Size.** ANYmal C is about 34 times erg's mass, with a base about 4 times as high. A finding that holds on both is
+  about quadrupeds, not about one small robot. Go1 sits between the two (about 10 times erg's mass).
+- **References.** The published reference values of the quadruped measures (#60) are mostly for ANYmal C or ANYmal
+  (Rudin et al. 2021, Lee et al. 2020, Hwangbo et al. 2019, as listed in #60). On ANYmal C, gal's numbers can be set
+  directly next to them.
+- **Cost.** It simulates as fast as erg (8.7 against 8.1 ms per simulated second, standing).
+- **Licence.** The BSD 3-clause licence lets the model be used and changed with its notice kept.
+- **Limit.** The real ANYmal has series-elastic actuators. Menagerie's model has position actuators "roughly
+  corresponding to the motor spec", in the words of the model's README, with a force limit of 80 N·m. Results on the
+  model are about that model. A torque-controlled variant would be a separate set-up.
+- **Go1 instead** if a robot of erg's kind (a cheap commercial quadruped with position-controlled joints) is preferred
+  over one with published reference values.
+
+On either robot, erg's walking task and trainer (`erg.walk`) need a robot configuration: command ranges, hip height,
+air time and the fall rule. gauss's task already scales these for an "a2" reference robot (`HIP_HEIGHT` in
+`erg.walk.env`). That configuration is fixed in the second body's own record, before any training.
 
 ## 7. What would be worth telling a robot builder
 
