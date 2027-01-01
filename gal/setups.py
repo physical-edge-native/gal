@@ -73,19 +73,26 @@ class Central:
         """Which device produces the command of each part (used for the reach K)."""
         return {i: "centre" for i in range(self.n)}
 
-    def step(self, t: int, task: MassChain, net: Network, trace: Trace) -> list[float]:
+    def commands(self, readings: list[tuple[float, float]]) -> list[float]:
+        """The centre's model: every part's (error, velocity) in, every force out. Overridden by learned set-ups."""
         n, g = self.n, self.gains
+        errors = [r[0] for r in readings]
+        mean_e = sum(errors) / n
+        out = []
+        for i in range(n):
+            nb = [errors[j] for j in _chain_neighbours(i, [True] * n)]
+            out.append(_law(g, errors[i], readings[i][1], nb, -g.kg * mean_e))
+        return out
+
+    def step(self, t: int, task: MassChain, net: Network, trace: Trace) -> list[float]:
+        n = self.n
         for i in range(n):
             if net.is_up(part(i), t):
                 net.send(t, part(i), "centre", task.sensors(i))
         if net.is_up("centre", t):
             for src, reading in net.receive(t, "centre").items():
                 self._readings[int(src[1:])] = reading
-            errors = [r[0] for r in self._readings]
-            mean_e = sum(errors) / n
-            for i in range(n):
-                nb = [errors[j] for j in _chain_neighbours(i, [True] * n)]
-                u = _law(g, errors[i], self._readings[i][1], nb, -g.kg * mean_e)
+            for i, u in enumerate(self.commands(self._readings)):
                 net.send(t, "centre", part(i), u)
         forces = []
         for i in range(n):
@@ -122,9 +129,10 @@ class StructureNative:
         self._correction = [0.0] * n
         self._summaries = [0.0] * n
         self._neighbours = [_chain_neighbours(i, [True] * n) for i in range(n)]
+        self.has_global = True  # False for the `distributed` reference without a global model
 
     def devices(self) -> list[str]:
-        return [part(i) for i in range(self.n)] + ["global"]
+        return [part(i) for i in range(self.n)] + (["global"] if self.has_global else [])
 
     def producers(self) -> dict[int, str]:
         return {i: part(i) for i in range(self.n)}
@@ -132,8 +140,18 @@ class StructureNative:
     def neighbours(self, i: int) -> tuple[int, ...]:
         return self._neighbours[i]
 
+    def local(self, i: int, e: float, v: float, left: float | None, right: float | None, correction: float) -> float:
+        """Part i's small model. `left` and `right` are the current neighbours' latest errors, or None."""
+        nb = [x for x in (left, right) if x is not None]
+        return _law(self.gains, e, v, nb, correction)
+
+    def corrections(self, summaries: list[float]) -> list[float]:
+        """The global model: the parts' latest summaries in, one correction per part out."""
+        mean_e = sum(summaries) / self.n
+        return [-self.gains.kg * mean_e] * self.n
+
     def step(self, t: int, task: MassChain, net: Network, trace: Trace) -> list[float]:
-        n, g = self.n, self.gains
+        n = self.n
         forces = []
         for i in range(n):
             if not net.is_up(part(i), t):
@@ -155,17 +173,20 @@ class StructureNative:
                     self._alive[i][j] = False
             self._neighbours[i] = _chain_neighbours(i, self._alive[i])
             e, v = task.sensors(i)
-            nb = [self._states[i][j][0] for j in self._neighbours[i]]
-            forces.append(_law(g, e, v, nb, self._correction[i]))
+            left = next((j for j in self._neighbours[i] if j < i), None)
+            right = next((j for j in self._neighbours[i] if j > i), None)
+            nb_left = None if left is None else self._states[i][left][0]
+            nb_right = None if right is None else self._states[i][right][0]
+            forces.append(self.local(i, e, v, nb_left, nb_right, self._correction[i]))
             for j in self._neighbours[i]:
                 net.send(t, part(i), part(j), (e, v))
-            net.send(t, part(i), "global", e)
-        if net.is_up("global", t):
+            if self.has_global:
+                net.send(t, part(i), "global", e)
+        if self.has_global and net.is_up("global", t):
             for src, e in net.receive(t, "global").items():
                 self._summaries[int(src[1:])] = e
-            mean_e = sum(self._summaries) / n
-            for i in range(n):
-                net.send(t, "global", part(i), -g.kg * mean_e)
+            for i, c in enumerate(self.corrections(self._summaries)):
+                net.send(t, "global", part(i), c)
         live = [net.is_up(part(i), t) for i in range(n)]
         trace.neighbours_ok.append(
             all(self._neighbours[i] == _chain_neighbours(i, live) for i in range(n) if live[i])
