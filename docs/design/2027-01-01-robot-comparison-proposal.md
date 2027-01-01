@@ -138,7 +138,11 @@ Also in Menagerie, and not proposed:
   servos within 1 s, so their cost was not measured fairly.
 - Barkour v0: an older version of Barkour vB.
 
-**Recommended: ANYmal C**, with Unitree Go1 as the alternative.
+**Decided by the coordinator (2027-01-01): ANYmal C**, because most published reference values are for it. Unitree Go1
+was the alternative. Menagerie's position actuators are a limit of every result on this model (below).
+
+- **Training before it starts.** Walking policies for ANYmal C must be trained. Their cost in CPU hours is given to the
+  coordinator before any training. Training starts only after erg's comparison has its first results.
 
 - **Size.** ANYmal C is about 34 times erg's mass, with a base about 4 times as high. A finding that holds on both is
   about quadrupeds, not about one small robot. Go1 sits between the two (about 10 times erg's mass).
@@ -150,8 +154,6 @@ Also in Menagerie, and not proposed:
 - **Limit.** The real ANYmal has series-elastic actuators. Menagerie's model has position actuators "roughly
   corresponding to the motor spec", in the words of the model's README, with a force limit of 80 N·m. Results on the
   model are about that model. A torque-controlled variant would be a separate set-up.
-- **Go1 instead** if a robot of erg's kind (a cheap commercial quadruped with position-controlled joints) is preferred
-  over one with published reference values.
 
 On either robot, erg's walking task and trainer (`erg.walk`) need a robot configuration: command ranges, hip height,
 air time and the fall rule. gauss's task already scales these for an "a2" reference robot (`HIP_HEIGHT` in
