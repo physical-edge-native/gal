@@ -107,7 +107,9 @@ Two kinds, both written in the repository's design record before any measurement
 **Hypothesis conditions**: each hypothesis is written as a measurable statement with a threshold, and with the
 outcome that would refute it. For example: "at the quality bound, the per-leg split needs at most *k* times the
 central policy's environment steps (T)". The refuting outcome is reported with the same weight. Thresholds are
-the repository's and are fixed by the maintainer.
+the repository's. Each is proposed in its design record with its reason, taken from the task or the hardware and never
+from a set-up's own results, before training, and is decided by the coordinator (changed 2027-01-01, #50; pena-meta
+`decisions/2026-12-13-coordinator-decides-except-spending.md`).
 
 **When two set-ups differ** (decided by the maintainer on 2026-12-12, option A; pull request #18). Each set-up's
 result is given as its median and its range (lowest to highest seed). Two set-ups are said to **differ** on a

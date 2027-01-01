@@ -130,9 +130,8 @@ the hardware (control period, servo and body limits, ESP32-S3 figures), never fr
 **Who decides the thresholds:**
 - The coordinator said on 2027-01-01 that it decides them, under pena-meta
   `decisions/2026-12-13-coordinator-decides-except-spending.md`.
-- The shared definitions (section 3), written before that decision, say "fixed by the maintainer". The two
-  texts disagree. gal follows the coordinator here, and the shared definitions are to be brought in line through
-  gal. The rule for "differ" is that of the shared definitions: at least 5 seeds, and per-seed ranges that
+- The shared definitions (section 3) said "fixed by the maintainer" until this pull request, which brings them in
+  line. The rule for "differ" is that of the shared definitions: at least 5 seeds, and per-seed ranges that
 do not overlap.
 
 | # | Statement | Refuted if |
