@@ -1,8 +1,8 @@
 # Proposal: the first comparison on a robot (erg walking in MuJoCo)
 
 Date: 2027-01-01. Issue: [#56](https://github.com/physical-edge-native/gal/issues/56). Written by an AI assistant
-(Claude Code). **Status: proposal, design only, for the coordinator to show to the maintainer. Nothing runs before the
-maintainer agrees.**
+(Claude Code). **Status: proposal, design only; the coordinator's decisions of 2027-01-01 are written in (sections 8 and 9). Nothing
+runs before the maintainer agrees.**
 
 It replaces the chain comparison of #54. On 2027-01-01 the maintainer said that gal is to produce findings about robot
 control, not about a toy task. The chain stays only as the harness's small test in CI (#53).
@@ -131,13 +131,40 @@ Written now, so that losses are reported with the same weight:
   requires it for the name, so such a result is reported under `distributed`.
 - **If the SNM fails only at unequal size:** the equal-size pair says whether the cause is size or architecture.
 
-## 8. Open points for the coordinator and the maintainer
+## 8. Points decided by the coordinator (2027-01-01)
 
-1. **Equal total size:** distinct parameters, or the parameters stored on all devices (section 2, B). Recommended:
-   report both, and match on the parameters stored on all devices, because that is what the boards hold.
-2. **Timing of within-step exchanges** under extra delay (section 4).
-3. **When erg's arms are final:** gal uses erg's trained policies of C0, R, N2 and NG only after erg says they are.
-4. **Where the new runs go:** in erg's trainer and workflow (recommended, so that the same code trains every arm), or
-   in gal with erg pinned by commit.
-5. **Thresholds** for erg's set-up (measures record, section 3.2): proposed with their reasons from the task and the
-   hardware before any new training, for the coordinator to decide.
+1. **Equal total size.** The pair is matched on the **parameters stored on all devices**: R's per-leg network counts
+   four times, once for each board that holds it. The distinct parameters and the operations per step are reported as
+   well.
+2. **Within-step exchanges.** Under an extra delay, a within-step exchange counts as one more message on the same
+   link, with the same delay (section 4).
+3. **erg's arms** are used only once erg says they are final.
+4. **Where the new runs go:** erg's trainer and workflow, by agreement with erg's agent. At most 6 jobs run at a time,
+   counting erg's own.
+5. **Thresholds** go to the coordinator, with their reasons, before any new training.
+
+## 9. Additions decided by the coordinator (2027-01-01)
+
+- **A second training stage, under faults.**
+  - If the set-ups trained without delay fail early under the faults of section 4, C0-L and R are also trained with
+    random delay and loss. That second stage is stated now, before any result.
+  - A policy never shown a delay says little about the architecture.
+  - The random ranges are those of section 4. Both set-ups get the same ranges, budget and seeds.
+- **Falls and tracking, counted separately under each fault.**
+  - L3 (falls) is reported apart from L1 and L2 (tracking).
+  - A policy can keep upright without following the command, or follow it and fall later.
+- **What a leg board does when no command arrives,** the same rule in both set-ups. It is taken from erg's leg
+  firmware (`docs/design/2026-12-02-safety-states.md`, read for this record): "if the links between legs are down as
+  well, each leg damps on its own after the neighbour timeout: 0.1 s". So:
+  - **A board that receives nothing it needs for 0.1 s (5 control periods) goes to damping.**
+    - For Central, that is a new command from the centre.
+    - For the Structure-Native Model, that is any message from its neighbours or the global model.
+    - Until the timeout, the Central board holds its last joint targets, and the Structure-Native board keeps
+      computing with the last values it received.
+  - **Damping** is erg's "soft hold": every period, the goal is the present position, with the torque limited to
+    25 % of the stall torque. The body sinks slowly and comes to rest lying, about 10–12 s in erg's MuJoCo check,
+    instead of falling.
+  - **A board that is itself stopped goes limp** (zero torque) in both set-ups, as in the harness.
+  - The rule is applied in simulation exactly as written, so that neither set-up gets a kinder fallback.
+  - erg lists its timeouts as still to be checked in simulation and on the boards. If erg changes them, this
+    record follows.
