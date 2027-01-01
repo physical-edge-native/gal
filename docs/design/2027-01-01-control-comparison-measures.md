@@ -1,7 +1,7 @@
 # Measures and pass conditions for comparing Structure-Native and central control models
 
 Date: 2027-01-01. Issue: [#50](https://github.com/physical-edge-native/gal/issues/50). Written by an AI assistant
-(Claude Code) for the maintainer. **Status: draft for the maintainer.** It rests on two pena-meta records that are
+(Claude Code) for the maintainer. **Status: draft; corrected after the coordinator's review of 2027-01-01.** It rests on two pena-meta records that are
 proposed in pena-meta pull request 84 and not yet merged:
 
 - `decisions/2027-01-01-structure-native-model.md`: the definition of a Structure-Native Model.
@@ -48,9 +48,9 @@ form and keep their names (pena-meta definition, "What follows").
 |---|---|---|
 | Q | yes | The task's quality measure. It is fixed in the subject's record (for erg: its reward or quality bound) |
 | C | yes, all three columns | For SNM: the **central** column holds the global model, and the **largest edge device** column the largest small model. For Central: total equals central. This shows which set-up fits a small device (the ESP32-S3, as in erg) |
-| L | yes | Delay from a sensor reading to the command that uses it, in simulation steps. In SNM, a reading that must pass through neighbours or the global model counts those exchanges (research note, section 6.4) |
-| R | yes | Q under message loss, extra delay, and one device stopping and coming back. The faults are fixed in the subject's record. Section 2.2 adds one fault for the global model |
-| M | yes | Delay margin. It applies to SNM, where messages pass between devices. For Central, it is not applicable: there is no message between devices, and that is reported |
+| L | yes, for both | Delay from a sensor reading to the command that uses it, in simulation steps. In SNM, a reading that must pass through neighbours or the global model counts those exchanges (research note, section 6.4). In Central, the sensor-to-centre and centre-to-servo messages count (section 2.3) |
+| R | yes, for both | Q under message loss, extra delay, and one device stopping and coming back. The same link model and the same faults apply to both set-ups (section 2.3). The faults are fixed in the subject's record |
+| M | yes, for both | Delay margin. Both set-ups send messages between devices (section 2.3), so both margins are measured and compared |
 | K | yes, with the global model shown separately (section 2.2) | Share of joints whose next command waits on the worst device |
 | T | yes | Learning curves against data and against computation, read at the equal-data and equal-computation points fixed in the subject's record |
 | G | only if a set-up would run on a GPU | A bound from counts, never a measured GPU time |
@@ -66,11 +66,24 @@ Each addition is made only because the shared definitions do not cover it. Their
 
 | Id | Addition | Unit | Reason | Source |
 |---|---|---|---|---|
-| R-g | **Global model lost**: Q while the global model's device is stopped for a stated interval and then comes back. Reported as **degraded operation**, not as a different model | as Q | R's "one device stopping" does not single out the global model. The definition says that losing the global model's device for a time leaves the model what it is, and that the run reports degraded operation. Its effect must therefore be shown on its own | pena-meta `2027-01-01-structure-native-model.md`, last paragraph of "Decision" |
+| R-g | **Global model lost**: Q while the global model's device is stopped for a stated interval and then comes back. Reported as **degraded operation**, not as a different model. **For Central, its counterpart is measured:** Q while Central's one device is stopped for the same interval | as Q | R's "one device stopping" does not single out the global model. The definition says that losing the global model's device for a time leaves the model what it is, and that the run reports degraded operation. Its effect must therefore be shown on its own, next to the same stop for Central | pena-meta `2027-01-01-structure-native-model.md`, last paragraph of "Decision" |
 | K-g | **Reach of the global model**: the share of joints whose next command waits on the global model | share | K reports the worst device, which hides the global model when a small model is worse. Condition 3 says only summaries and corrections pass to and from the global model. K-g shows whether commands still depend on it step by step | the same record, conditions 3 and 4; gal measure K |
 | U | **Neighbour update**: after a device stops, moves, joins or leaves, the number of control steps until every small model has its new set of neighbours, and Q over those steps | steps; as Q | Condition 3 requires the neighbour set to be worked out again on such changes. R measures Q under a stop, but not whether the neighbour set was rebuilt, or how long that took | the same record, condition 3 |
 
-For Central, R-g, K-g and U are not applicable, and that is reported.
+Only K-g and U are particular to SNM. For Central they are not applicable, and that is reported.
+
+### 2.3 Messages in both set-ups (correction, 2027-01-01, from the coordinator's review)
+
+Central is not free of messages. On a robot like erg, the sensors and servos sit on the legs' boards. A central
+policy therefore receives its readings and sends its commands over links too. So:
+
+- the **same link model** (loss, delay, jitter) applies to SNM's exchanges and to Central's sensor-to-centre and
+  centre-to-servo messages;
+- **a stopped leg board** is a fault in both set-ups;
+- the stop of Central's one device is the counterpart of R-g.
+
+Otherwise SNM alone would pay for the network, and alone get credit for surviving faults. The links of each set-up
+are drawn in the subject's record.
 
 ## 3. Pass conditions
 
@@ -90,9 +103,18 @@ A result counts only if all of the following hold, in addition to section 3 of t
   devices is not an extra sensor (shared definitions, section 1, item 2).
 - **V3. Same training limits.** The same limits of data, computation and hyperparameter trials, fixed in the
   subject's record. If a set-up does not reach the quality bound within them, that is its result.
-- **V4. Sizes by a stated rule.** Parameters are reported for SNM (each small model and the global model) and for Central.
-  Sizes are chosen by a rule fixed before measuring, for example the smallest width at which most seeds reach the
-  quality bound.
+- **V4. Sizes by a stated rule, with one pair of equal total size.** Parameters are reported for SNM (each small
+  model and the global model) and for Central. The record states how SNM's total (the small models plus the global
+  model) relates to Central's. **At least one pair of equal total size is run.** Other sizes are chosen by a rule fixed
+  before measuring, for example the smallest width at which most seeds reach the quality bound.
+
+  Why: an earlier result (gauss's run on erg's body: 5 of 5 seeds against 0) compared per-leg networks with far
+  fewer parameters than the central policy. The sources are gauss `docs/records/2026-12-11-erg-split-no-gait.md` and
+  `2026-12-13-effect-study-control-results.md` at gauss main `bf0c83b`; gal has not read them yet. A difference
+  found only at unequal sizes cannot be given to the architecture.
+- **V4b. Quality bound fixed from the task.** The quality bound of Q is fixed from the task or the hardware, never
+  from either set-up's own runs, and before training. An earlier erg experiment took its bound from the central runs,
+  as the coordinator reports from erg's check. That is the fault this condition avoids.
 - **V5. Classical parts declared.** A classical part, such as erg's base gait and gait clock, is present in both set-ups
   or stated as a difference. Its computation is counted in C.
 - **V6. Determinism.** Repeated runs with the same seed on the same machine give identical results. Counts (C, K,
@@ -101,9 +123,16 @@ A result counts only if all of the following hold, in addition to section 3 of t
 
 ### 3.2 Hypotheses
 
-Each hypothesis is written with a threshold and with the outcome that would refute it. **The thresholds are the
-maintainer's** (shared definitions, section 3). They are left open here and are fixed in the subject's record
-before measuring. The rule for "differ" is that of the shared definitions: at least 5 seeds, and per-seed ranges that
+Each hypothesis is written with a threshold and with the outcome that would refute it. The thresholds are left open
+here. Each is **proposed in the subject's record, with its reason, before training**. The reason comes from the task or
+the hardware (control period, servo and body limits, ESP32-S3 figures), never from either set-up's own results.
+
+**Who decides the thresholds:**
+- The coordinator said on 2027-01-01 that it decides them, under pena-meta
+  `decisions/2026-12-13-coordinator-decides-except-spending.md`.
+- The shared definitions (section 3), written before that decision, say "fixed by the maintainer". The two
+  texts disagree. gal follows the coordinator here, and the shared definitions are to be brought in line through
+  gal. The rule for "differ" is that of the shared definitions: at least 5 seeds, and per-seed ranges that
 do not overlap.
 
 | # | Statement | Refuted if |
@@ -112,7 +141,7 @@ do not overlap.
 | H2 | SNM's largest edge device needs at most *c* multiply-adds per step (it fits the ESP32-S3 in one control period) | the count exceeds *c* |
 | H3 | SNM's K is at most *k* (the share of joints stopped by the worst device), where Central's K is 1 by construction | SNM's K exceeds *k* |
 | H4 | Under R-g, SNM keeps Q within its bound for the stated interval | Q leaves its bound, under the "differ" rule against the fault-free run |
-| H5 | SNM's delay margin M is at least *m* steps | M is below *m* |
+| H5 | SNM's delay margin M is at least *m* steps, and SNM's and Central's margins are compared | SNM's M is below *m*. The comparison with Central's M is reported either way |
 | H6 | SNM needs at most *t* times Central's data to reach the quality bound (T) | SNM needs more than *t* times, or does not reach the bound within the limits |
 
 Candidate hypotheses can be dropped or added in the subject's record. A dropped one is listed with the reason.
@@ -127,11 +156,13 @@ implies before training:
 - what each part observes (6.5).
 
 For SNM, influence time is bounded by the neighbour graph's diameter plus the exchanges through the global model. For Central,
-it is one step. The bound on return lost to delayed messages (research note, 4.8, Gao et al.) needs trained policies,
+it is the sensor-to-centre and centre-to-servo messages of section 2.3, with no exchange between controllers. The bound on return lost to delayed messages (research note, 4.8, Gao et al.) needs trained policies,
 so it is a check after training, not a prediction.
 
-## 5. Open points for the maintainer
+## 5. Points decided by the coordinator (2027-01-01)
 
-1. The thresholds *q*, *c*, *k*, *m* and *t* of section 3.2.
-2. Whether data sent (D) is still counted for information, without being compared. This record does not count it.
-3. The subject: erg, once its own check is complete (the coordinator reports its state).
+1. **Thresholds** *q*, *c*, *k*, *m* and *t*: proposed in the subject's record with their reasons, as section 3.2 says,
+   and decided by the coordinator.
+2. **Data sent (D)** is not counted.
+3. **The subject is erg.** Its record is written once erg's own check-list is complete. Until then, nothing is
+   trained on erg.
