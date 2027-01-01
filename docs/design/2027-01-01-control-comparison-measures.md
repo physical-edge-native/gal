@@ -85,6 +85,12 @@ policy therefore receives its readings and sends its commands over links too. So
 Otherwise SNM alone would pay for the network, and alone get credit for surviving faults. The links of each set-up
 are drawn in the subject's record.
 
+### 2.4 Measures of how well a quadruped walks
+
+The measures W1–W9 of [`2027-01-01-quadruped-walking-measures.md`](2027-01-01-quadruped-walking-measures.md) (#60)
+are reported for every set-up next to those above. They say how good the walking is at all, with reference values
+from published work where a source gives one.
+
 ## 3. Pass conditions
 
 ### 3.1 Validity conditions
