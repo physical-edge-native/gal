@@ -44,10 +44,14 @@ a summary, and **nothing here rests on those summaries**.
 
 ## The measures
 
+**How to read the reference values** (decided by the coordinator, 2027-01-01). Each reference value came from another
+robot, with other actuators, another controller and other ground. It is **a scale, not a pass mark**. It tells the
+reader where a number stands among published robots. It does not say that a result passes or fails.
+
 Each is measured in simulation with the trained policy's mean action, over the evaluation seeds of the study. Each is
 reported per set-up, and under the faults of the comparison where they apply.
 
-| Id | Measure | Exact definition and test | Reference value (robot) |
+| Id | Measure | Exact definition and test | Reference value: a scale, not a pass mark (robot; other actuators, controller and ground) |
 |---|---|---|---|
 | W1 | **Command tracking** | Commands redrawn every 2 s within the robot's ranges, for 30 s. The mean over time of \|*v*_xy − *c*_xy\| (m/s) and of \|ω_z − *c*_yaw\| (rad/s), in the heading frame. It is also reported as erg's test L1/L2: the share of commands whose 10 s mean is within 20 % (speed) or 30 % (turning) | ANYmal, the same 2 s / 30 s protocol: 0.143 m/s and 0.174 rad/s; a model-based controller 0.231 m/s and 0.278 rad/s [H19]. **Not scaled:** ANYmal's size was not in the text read, so this is a reference for the protocol, not for erg's numbers |
 | W2 | **Falls** | A fall is a body other than a foot touching the ground, or a tilt above 60° (erg.walk's rule). Reported as the share of 20 s episodes with a fall, and the time to fall divided by the episode's length (*TTF*, 0–1) [K21] | ANYmal: "five minutes without a single failure" under command following and pushes [H19]; qualitative, no rate |
