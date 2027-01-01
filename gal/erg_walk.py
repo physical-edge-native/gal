@@ -54,7 +54,7 @@ class Faults:
     link: LinkModel = field(default_factory=LinkModel)
     stops: tuple = ()  # (device, first step, end step): the device is stopped for first <= t < end
     push: tuple | None = None  # (first step, steps, (fx, fy) in N, world frame) applied to the torso
-    rebuild: bool = False  # Structure-Native: re-route a silent neighbour's slot (condition 3); a later step of #58
+    rebuild: bool = False  # Structure-Native: re-route a silent neighbour's slot to the diagonal leg (condition 3)
 
 
 @dataclass
@@ -65,6 +65,7 @@ class Episode:
     steps: int = 0
     damped: dict = field(default_factory=dict)  # board -> steps spent in damping
     seconds: float = 0.0
+    slots_ok: list = field(default_factory=list)  # Structure-Native with rebuild: every live leg's slots are right
 
 
 def make_policy(arm: str, seed: int = 0):
@@ -180,6 +181,7 @@ class _Leg:
         self.inbox = {}  # (round, sender) -> message, held until a newer one arrives
         self.corr = first_corr
         self.heard = 0
+        self.last_from = {}  # sender leg -> last step a message from it arrived (power-up counts as heard)
 
 
 def _channel(i: int, r: int) -> str:
@@ -187,17 +189,36 @@ def _channel(i: int, r: int) -> str:
 
 
 def run_structure_native(model, env_cfg, faults: Faults, seed: int, steps: int, net_seed: int = 0):
-    """Each leg board runs erg's shared per-leg network on its own values. Condition 3 (re-working the neighbours
-    when a board stops) is not in erg's network and is not added yet: the slots keep their senders (issue #58)."""
-    if faults.rebuild:
-        raise NotImplementedError("re-routing the neighbours' slots is a later step of #58")
+    """Each leg board runs erg's shared per-leg network on its own values.
+
+    Condition 3 of the Structure-Native definition (re-working the neighbours when a board stops) is not in erg's
+    network, whose message slots are fixed. With `faults.rebuild`, gal adds it: every leg sends its messages to all
+    legs (a broadcast medium, as a radio link gives), and a leg whose slot's sender has been silent for more than
+    TIMEOUT_STEPS feeds that slot from the diagonal leg instead (on erg's ring of four, the next leg beyond the
+    silent one), until the sender is heard again. Without `rebuild`, each leg sends only to the legs that listen to
+    it, and the slots keep their senders. Without faults the two give the same actions.
+    """
     env = E.WalkEnv(seed=seed, config=env_cfg)
     net, boards, ep = Network(faults.link, net_seed), _Boards(env), Episode()
     for device, a, b in faults.stops:
         net.stop(device, a, b)
     act, src = model.act, model.src.numpy()
     rounds, use_g = model.rounds, model.global_model
-    hearers = {i: [k for k in range(E.N_LEGS) if i in src[k]] for i in range(E.N_LEGS)}
+    if faults.rebuild:
+        hearers = {i: [k for k in range(E.N_LEGS) if k != i] for i in range(E.N_LEGS)}
+    else:
+        hearers = {i: [k for k in range(E.N_LEGS) if i in src[k]] for i in range(E.N_LEGS)}
+
+    def slots(i, t):
+        """The leg that feeds each message slot of leg i at step t."""
+        if not faults.rebuild:
+            return list(src[i])
+        L, d, out = legs[i], (i + 2) % E.N_LEGS, []
+        for j in src[i]:
+            silent = t - L.last_from.get(j, L.start) > TIMEOUT_STEPS
+            d_live = t - L.last_from.get(d, L.start) <= TIMEOUT_STEPS
+            out.append(d if silent and d_live and d not in src[i] else j)
+        return out
     with torch.no_grad():
         zero_h = act(model.enc(torch.zeros(E.OWN_OBS)))
         first_msg = model.msg(zero_h).numpy()  # what erg's network sees at t = 0: messages from zero values
@@ -205,6 +226,8 @@ def run_structure_native(model, env_cfg, faults: Faults, seed: int, steps: int, 
         first_corr = (model.glob(torch.as_tensor(np.tile(zero_summary, E.N_LEGS))).reshape(E.N_LEGS, -1).numpy()
                       if use_g else [None] * E.N_LEGS)
     legs = [_Leg(first_corr[i]) for i in range(E.N_LEGS)]
+    for L in legs:
+        L.start = 0
     summaries = {}
 
     def inbox_value(L, r, j):
@@ -215,7 +238,9 @@ def run_structure_native(model, env_cfg, faults: Faults, seed: int, steps: int, 
         L = legs[i]
         for r in range(rounds):
             for sender, payload in net.receive(t, _channel(i, r)).items():
-                L.inbox[(r, int(sender[3:].split("#")[0]))] = payload
+                j = int(sender[3:].split("#")[0])
+                L.inbox[(r, j)] = payload
+                L.last_from[j] = t
                 L.heard = t
         for sender, payload in net.receive(t, leg(i)).items():  # the global model's correction
             L.corr = payload
@@ -234,15 +259,24 @@ def run_structure_native(model, env_cfg, faults: Faults, seed: int, steps: int, 
                 if t > 0 and not net.is_up(leg(i), t - 1):  # back after a stop: start again, as at power-up
                     legs[i] = _Leg(first_corr[i])
                     legs[i].heard = t
+                    legs[i].start = t
                 take(i, t)
                 enc_now[i] = act(model.enc(torch.as_tensor(own[i], dtype=torch.float32)))
                 h[i] = enc_now[i]
                 mode.append("damp" if t - legs[i].heard > TIMEOUT_STEPS else "run")
+            cur = {i: slots(i, t) for i in h}
+            if faults.rebuild:
+                ok = True
+                for i in h:
+                    d = (i + 2) % E.N_LEGS
+                    truth = [j if net.is_up(leg(j), t) or not net.is_up(leg(d), t) or d in src[i] else d for j in src[i]]
+                    ok = ok and cur[i] == truth
+                ep.slots_ok.append(ok)
             for r in range(rounds):
                 new_h = {}
                 for i in h:
                     L = legs[i]
-                    x = [h[i], torch.as_tensor(np.concatenate([inbox_value(L, r, j) for j in src[i]]),
+                    x = [h[i], torch.as_tensor(np.concatenate([inbox_value(L, r, j) for j in cur[i]]),
                                                dtype=torch.float32)]
                     if use_g:
                         x.append(torch.as_tensor(L.corr, dtype=torch.float32))
@@ -285,6 +319,14 @@ def run_structure_native(model, env_cfg, faults: Faults, seed: int, steps: int, 
     boards.restore()
     ep.seconds = time.perf_counter() - t0
     return ep, net
+
+
+def neighbour_update_steps(ep: Episode, event: int):
+    """U: steps from a board's stop or return at `event` until every live leg's slots are right again."""
+    for t in range(event, len(ep.slots_ok)):
+        if ep.slots_ok[t]:
+            return t - event
+    return None
 
 
 def E_to_env(env, joint_action: np.ndarray) -> np.ndarray:

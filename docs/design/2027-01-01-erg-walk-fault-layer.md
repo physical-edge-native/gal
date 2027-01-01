@@ -30,13 +30,20 @@ devices.
 
 **Push:** a horizontal force on the torso for a stated number of steps.
 
-**Not yet done:** condition 3, re-routing a silent neighbour's slot to another leg. erg's network has fixed slots, so
-the slots keep their senders. It is a later step of #58.
+**Condition 3**, re-working the neighbours when a board stops, is added by gal with `Faults(rebuild=True)`. erg's
+network has fixed slots, so the rule works around them:
+- Every leg broadcasts its messages to all legs, as a radio link allows.
+- A leg whose slot sender has been silent for more than 5 steps feeds that slot from the diagonal leg instead, until
+  the sender is heard again. On erg's ring of four, the diagonal leg is the next leg beyond the silent one.
+- The slot receives a message the network was not trained on. That is the honest cost of re-routing a network with
+  fixed slots.
+- U is measured from the episode's record (`neighbour_update_steps`).
+- Without faults, re-routing changes nothing (tested).
 
 ## What the tests check
 
 The tests are in `tests/test_erg_walk.py`. They are skipped in CI, which uses the standard library only, and are run
-locally with `ERG_PATH` set. All 8 pass here.
+locally with `ERG_PATH` set. All 9 pass here.
 
 - **No faults reproduces erg's network.**
   - The per-device computation equals erg's batched `PerLegNet.mean` on the same observations, to within 1e-6. The
@@ -55,6 +62,8 @@ locally with `ERG_PATH` set. All 8 pass here.
   - C0 has 57,804 parameters, as in erg's record.
   - R has 7,564 parameters per leg board and 1,072 for the global model: 31,328 stored on all devices, 8,636
     distinct.
+- **Condition 3.** With a board stopped at step 20, every live leg's slots are right again after 6 steps (the
+  timeout plus one). After the board returns at step 60, they are right again after 1 step.
 - **Reach (K).** The centre has K = 1. The worst leg board has K = 0.25 (3 of 12 joints). The global model has K-g =
   0, because its correction is held.
 

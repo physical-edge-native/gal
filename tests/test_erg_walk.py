@@ -98,6 +98,19 @@ class ErgWalkTests(unittest.TestCase):
         W._push(env, f, 7)
         self.assertEqual(float(np.abs(env.d.xfrc_applied).sum()), 0.0)
 
+    def test_neighbour_rebuild(self):
+        # Condition 3: without faults, re-routing changes nothing; with a stopped board, the slots move to the
+        # diagonal leg after the timeout and back when the board is heard again.
+        model, cfg = self.policies["R"]
+        plain, _ = W.run_structure_native(model, cfg, W.Faults(), seed=1, steps=30)
+        rebuilt, _ = W.run_structure_native(model, cfg, W.Faults(rebuild=True), seed=1, steps=30)
+        self.assertEqual(plain.lin_err, rebuilt.lin_err)
+        ep, _ = W.run_structure_native(model, cfg, W.Faults(rebuild=True, stops=(("leg2", 20, 60),)), seed=1, steps=80)
+        self.assertTrue(all(ep.slots_ok[:20]))
+        self.assertEqual(W.neighbour_update_steps(ep, 20), W.TIMEOUT_STEPS + 1)
+        self.assertEqual(W.neighbour_update_steps(ep, 60), 1)
+        self.assertTrue(all(ep.slots_ok[61:]))
+
     def test_counts_two_methods(self):
         # Method 2: count the multiply-adds of every Linear call during one steady control step, with hooks.
         for arm in ("C0", "R", "N2"):
