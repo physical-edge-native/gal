@@ -4,7 +4,7 @@ Date: 2027-01-01. Issue: [#63](https://github.com/physical-edge-native/gal/issue
 (Claude Code). **Status: measured; not checked by the maintainer.**
 
 These are the measures W1–W9 of
-[`2027-01-01-quadruped-walking-measures.md`](../design/2027-01-01-quadruped-walking-measures.md) (#60), run on erg's
+`docs/design/2027-01-01-quadruped-walking-measures.md` (#60; on its pull request's branch until merged), run on erg's
 hand-made trot. The trot needs no training, so it is a first baseline while erg's ablation arms are still running.
 
 **What these numbers are not:**
