@@ -100,3 +100,50 @@ In ideal mode C0 ignores the link faults: it has no links. The row only shows th
 - The proposal's evaluation is 4 set-ups × 5 seeds × about 20 fault settings × 25 episodes of 20 s, about 10,000
   episodes. That is about 1–3 hours on one thread, in line with the proposal's estimate.
 - The timings are for this machine only and are not used for conclusions.
+
+## The comparison runner (added 2027-01-02, #68)
+
+`gal/compare_walk.py` runs every set-up of the robot comparison under the same faults and seeds (0–4). It computes
+the measures and the hypotheses H1–H5 of
+`docs/design/2027-01-02-erg-comparison-thresholds.md` (#67, not yet merged). `scripts/compare_walk.py` runs
+it on all five set-ups and writes one JSON file:
+
+- C0 ideal;
+- C0 over links;
+- R (SNM);
+- NG (SNM at 32 × 32);
+- N2 (`distributed`, no global model).
+
+Without `--checkpoints` the policies are untrained. With `--checkpoints ARM=path`, the runner loads erg's trained
+checkpoints, but only once erg says they are final.
+
+What it measures for each set-up:
+- **C and K:** counted.
+- **W1:** the tracking error, with commands redrawn every 2 s for 30 s.
+- **L1 and L3:** at 0.15 m/s for 10 s, after 2 s of settling.
+- **M and M-fall:** the delay raised from 0 to 10 steps. M is "not defined" if the test fails at delay 0.
+- **Loss:** L1 and L3 at 10 % and 30 % loss.
+- **The global model's device stopped** (SNM), or the centre stopped (C0 over links), for 2 s: falls, for H4.
+- **Leg board 2 stopped for 1 s:** falls, and for SNM U with the slots re-routed.
+
+**On untrained policies** (run 2027-01-02, one thread; the numbers are not comparison results):
+- The runner takes **203 s of CPU** for the five set-ups, 23–58 s each. Trained policies should take about as long,
+  since the episodes have fixed lengths.
+- The untrained policies stand still. So L1 fails at delay 0 and **M is not defined** for every set-up, while
+  M-fall = 10 (no fall up to 10 steps of delay). H5 is then "undecided", as the thresholds record says.
+- **With the centre stopped for 2 s, C0 over links fell on 5 of 5 seeds; with the global model stopped, R did not
+  fall.** This follows from the board rule, not from any learning:
+  - Central boards without commands go to damping after 0.1 s, and erg's damping lets the body lie down, which
+    erg.walk counts as a fall.
+  - The SNM boards keep their own commands when the global model is gone.
+
+  The same rule will act on trained policies. The result is to be read as a property of the rule as much as of the
+  architecture.
+- **U is 6 steps** after leg board 2 stops and **1 step** after it returns, for R, NG and N2.
+
+**Added for #72 (2027-01-02):**
+- **A sixth set-up, "C0-L over links"**, built from erg's arm `C0L`. Its checkpoints carry
+  `env_config["central_links"]`, which erg's trainer uses to emulate the links. gal's runner emulates the links
+  itself, so it removes that key when loading, and the delay is not applied twice.
+- **The test of the global model** (`--global-test`): for N1, NG and N2, it measures each training seed's fall share
+  over 100 episodes of changing commands, and applies the shared rule (`differ`).
