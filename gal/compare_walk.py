@@ -75,14 +75,15 @@ def l1_l3(setup: SetUp, faults, seed, vx=0.15):
     return {"l1": abs(mean_vx - vx) <= 0.2 * abs(vx), "l3": True, "mean_vx": mean_vx}
 
 
-def margin(setup: SetUp, key: str, max_delay=10, seeds=SEEDS, need=4):
+def margin(setups, key: str, max_delay=10, need=4):
     """M (key "l1l3": L1 and L3) or M-fall (key "l3"): the largest extra delay, raised from 0, at which the test
-    holds on `need` of the seeds. None ("not defined") if it fails already at delay 0."""
+    holds on `need` of the seeds. None ("not defined") if it fails already at delay 0. `setups` maps each seed to
+    its set-up: the policy trained with that seed, evaluated with that seed."""
     best = None
     for d in range(max_delay + 1):
         faults = W.Faults(link=LinkModel(delay=d))
         ok = 0
-        for s in seeds:
+        for s, setup in setups.items():
             r = l1_l3(setup, faults, s)
             ok += (r["l1"] and r["l3"]) if key == "l1l3" else r["l3"]
         if ok < need:
@@ -118,22 +119,27 @@ def loss_test(setup: SetUp, loss, seed, vx=0.15):
     return r
 
 
-def evaluate(setup: SetUp, seeds=SEEDS, quick=False) -> dict:
-    """Every measure of the comparison for one set-up. `quick` shortens the delay search for tests."""
-    c = W.counts(setup.model)
-    k = W.reach(setup.model)
-    res = {"label": setup.label, "arm": setup.arm, "mode": setup.mode, "counts": c, "reach": k}
-    res["w1"] = [tracking(setup, s) for s in seeds]
-    res["l1_l3"] = [l1_l3(setup, W.Faults(), s) for s in seeds]
-    res["M"] = margin(setup, "l1l3", max_delay=2 if quick else 10, seeds=seeds)
-    res["M_fall"] = margin(setup, "l3", max_delay=2 if quick else 10, seeds=seeds)
-    res["loss"] = {str(p): [loss_test(setup, p, s) for s in seeds] for p in (0.1, 0.3)}
-    if setup.mode == "snm" and setup.model.global_model:
-        res["global_stop"] = [stop_test(setup, W.GLOBAL, s) for s in seeds]
-    elif setup.mode == "central-links":
-        res["centre_stop"] = [stop_test(setup, W.CENTRE, s) for s in seeds]
-    rebuild = setup.mode == "snm"
-    res["leg_stop"] = [stop_test(setup, W.leg(2), s, stop_s=1.0, rebuild=rebuild) for s in seeds]
+def evaluate(setups, quick=False) -> dict:
+    """Every measure of the comparison for one set-up. `setups` maps each seed to its set-up (the policy trained with
+    that seed; untrained: the same policy for every seed), evaluated with that seed. `quick` shortens the delay
+    search for tests."""
+    first = next(iter(setups.values()))
+    c = W.counts(first.model)
+    k = W.reach(first.model)
+    res = {"label": first.label, "arm": first.arm, "mode": first.mode, "counts": c, "reach": k,
+           "seeds": list(setups)}
+    items = list(setups.items())
+    res["w1"] = [tracking(u, s) for s, u in items]
+    res["l1_l3"] = [l1_l3(u, W.Faults(), s) for s, u in items]
+    res["M"] = margin(setups, "l1l3", max_delay=2 if quick else 10)
+    res["M_fall"] = margin(setups, "l3", max_delay=2 if quick else 10)
+    res["loss"] = {str(p): [loss_test(u, p, s) for s, u in items] for p in (0.1, 0.3)}
+    if first.mode == "snm" and first.model.global_model:
+        res["global_stop"] = [stop_test(u, W.GLOBAL, s) for s, u in items]
+    elif first.mode == "central-links":
+        res["centre_stop"] = [stop_test(u, W.CENTRE, s) for s, u in items]
+    rebuild = first.mode == "snm"
+    res["leg_stop"] = [stop_test(u, W.leg(2), s, stop_s=1.0, rebuild=rebuild) for s, u in items]
     return res
 
 

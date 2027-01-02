@@ -27,7 +27,7 @@ class CompareTests(unittest.TestCase):
 
     def test_margin_not_defined_when_delay_zero_fails(self):
         # An untrained policy stands still, so L1 fails at delay 0: M is "not defined" (None), not 0.
-        self.assertIsNone(C.margin(self.snm, "l1l3", max_delay=1, seeds=(0,), need=1))
+        self.assertIsNone(C.margin({0: self.snm}, "l1l3", max_delay=1, need=1))
 
     def test_hypotheses_shape(self):
         r_s = {"w1": [{"lin_err_mps": 0.1}], "counts": W.counts(self.snm.model), "reach": W.reach(self.snm.model),
