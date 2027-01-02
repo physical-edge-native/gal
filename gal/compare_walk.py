@@ -43,11 +43,20 @@ class SetUp:
 
 
 def load_policy(arm: str, checkpoint: str):
-    """A trained policy from erg's run directory (erg.walk.train's checkpoint: {"model": state_dict, ...})."""
-    model, cfg = W.make_policy(arm, seed=0)
+    """A trained policy from erg's checkpoint, built from the checkpoint's own settings ("hp" and "env_config"), as
+    erg.walk.evaluate does. `arm` is only checked against the checkpoint's settings."""
+    from erg.walk import env as E
+    from erg.walk import train as T
+
     state = torch.load(checkpoint, weights_only=False)
+    hp, cfg = state["hp"], state["env_config"]
+    env = E.WalkEnv(seed=0, config=cfg)
+    model = T.make_model(hp, cfg, env.obs_dim, env.act_dim, env.critic_dim)
     model.load_state_dict(state["model"])
     model.eval()
+    expect = {"C0": "central"}.get(arm, "split")
+    if hp["form"] != expect:
+        raise ValueError(f"{checkpoint}: form {hp['form']}, expected {expect} for {arm}")
     return model, cfg
 
 
