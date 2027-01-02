@@ -1,0 +1,151 @@
+"""The comparison runner for erg walking (issue #68): every set-up of the robot comparison under the same faults and
+seeds, with the measures of the measures record and the thresholds of docs/design/2027-01-02-erg-comparison-thresholds.md.
+
+A set-up is one of erg's policies run as deployed (gal/erg_walk.py):
+- "central-ideal": erg's whole-body policy as erg trained it (no links);
+- "central-links": the same policy with its sensors and commands over the links;
+- "snm": a per-leg policy with messages inside the network (erg's arms R, NG; N2 and N1 are the `distributed`
+  references without a global model).
+
+Until erg's arms are final, the runner is exercised on untrained policies (`erg_walk.make_policy`). Trained policies
+come from erg's run directories through `load_policy`.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+
+from . import erg_walk as W
+from .links import LinkModel
+
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+
+SEEDS = (0, 1, 2, 3, 4)
+SETTLE_S, HOLD_S = 2.0, 10.0  # erg's L1: 10 s at the command, after settling
+DT = 0.02
+
+
+@dataclass
+class SetUp:
+    label: str
+    arm: str
+    mode: str  # "central-ideal", "central-links" or "snm"
+    model: object = None
+    env_cfg: dict | None = None
+
+    def run(self, faults, seed, steps, command_fn=None):
+        if self.mode == "snm":
+            return W.run_structure_native(self.model, self.env_cfg, faults, seed, steps, command_fn=command_fn)
+        return W.run_central(self.model, self.env_cfg, faults, seed, steps, ideal=self.mode == "central-ideal",
+                             command_fn=command_fn)
+
+
+def load_policy(arm: str, checkpoint: str):
+    """A trained policy from erg's run directory (erg.walk.train's checkpoint: {"model": state_dict, ...})."""
+    model, cfg = W.make_policy(arm, seed=0)
+    state = torch.load(checkpoint, weights_only=False)
+    model.load_state_dict(state["model"])
+    model.eval()
+    return model, cfg
+
+
+def untrained(label, arm, mode, seed=0) -> SetUp:
+    model, cfg = W.make_policy(arm, seed=seed)
+    return SetUp(label, arm, mode, model, cfg)
+
+
+def l1_l3(setup: SetUp, faults, seed, vx=0.15):
+    """erg's L1 (10 s mean forward speed within 20 % of the command) and L3 (no fall), at one forward command."""
+    n0, n = int(SETTLE_S / DT), int(HOLD_S / DT)
+    ep, _ = setup.run(faults, seed, n0 + n, command_fn=lambda t: (vx, 0.0, 0.0))
+    if ep.fell:
+        return {"l1": False, "l3": False, "mean_vx": None}
+    mean_vx = float(np.mean(ep.vx[n0:]))
+    return {"l1": abs(mean_vx - vx) <= 0.2 * abs(vx), "l3": True, "mean_vx": mean_vx}
+
+
+def margin(setup: SetUp, key: str, max_delay=10, seeds=SEEDS, need=4):
+    """M (key "l1l3": L1 and L3) or M-fall (key "l3"): the largest extra delay, raised from 0, at which the test
+    holds on `need` of the seeds. None ("not defined") if it fails already at delay 0."""
+    best = None
+    for d in range(max_delay + 1):
+        faults = W.Faults(link=LinkModel(delay=d))
+        ok = 0
+        for s in seeds:
+            r = l1_l3(setup, faults, s)
+            ok += (r["l1"] and r["l3"]) if key == "l1l3" else r["l3"]
+        if ok < need:
+            break
+        best = d
+    return best
+
+
+def tracking(setup: SetUp, seed, every_s=2.0, total_s=30.0, vx_range=(-0.23, 0.23)):
+    """W1: forward commands redrawn every 2 s for 30 s; mean |v_x - c_x|."""
+    rng = np.random.default_rng(seed + 7919)
+    every, n = int(every_s / DT), int(total_s / DT)
+    draws = [float(rng.uniform(*vx_range)) for _ in range(n // every + 1)]
+    ep, _ = setup.run(W.Faults(), seed, n, command_fn=lambda t: (draws[t // every], 0.0, 0.0))
+    err = [abs(v - draws[k // every]) for k, v in enumerate(ep.vx)]
+    return {"lin_err_mps": float(np.mean(err)) if err else None, "fell": ep.fell, "steps": ep.steps}
+
+
+def stop_test(setup: SetUp, device: str, seed, stop_s=2.0, after_s=3.0, vx=0.15, rebuild=False):
+    """A device stopped for `stop_s` after settling; no fall during the stop and `after_s` after it (H4)."""
+    n0, ns, na = int(SETTLE_S / DT), int(stop_s / DT), int(after_s / DT)
+    faults = W.Faults(stops=((device, n0, n0 + ns),), rebuild=rebuild)
+    ep, _ = setup.run(faults, seed, n0 + ns + na, command_fn=lambda t: (vx, 0.0, 0.0))
+    out = {"fell": ep.fell, "steps": ep.steps}
+    if rebuild and ep.slots_ok:
+        out["u_stop"] = W.neighbour_update_steps(ep, n0)
+        out["u_back"] = W.neighbour_update_steps(ep, n0 + ns)
+    return out
+
+
+def loss_test(setup: SetUp, loss, seed, vx=0.15):
+    r = l1_l3(setup, W.Faults(link=LinkModel(loss=loss)), seed, vx)
+    return r
+
+
+def evaluate(setup: SetUp, seeds=SEEDS, quick=False) -> dict:
+    """Every measure of the comparison for one set-up. `quick` shortens the delay search for tests."""
+    c = W.counts(setup.model)
+    k = W.reach(setup.model)
+    res = {"label": setup.label, "arm": setup.arm, "mode": setup.mode, "counts": c, "reach": k}
+    res["w1"] = [tracking(setup, s) for s in seeds]
+    res["l1_l3"] = [l1_l3(setup, W.Faults(), s) for s in seeds]
+    res["M"] = margin(setup, "l1l3", max_delay=2 if quick else 10, seeds=seeds)
+    res["M_fall"] = margin(setup, "l3", max_delay=2 if quick else 10, seeds=seeds)
+    res["loss"] = {str(p): [loss_test(setup, p, s) for s in seeds] for p in (0.1, 0.3)}
+    if setup.mode == "snm" and setup.model.global_model:
+        res["global_stop"] = [stop_test(setup, W.GLOBAL, s) for s in seeds]
+    elif setup.mode == "central-links":
+        res["centre_stop"] = [stop_test(setup, W.CENTRE, s) for s in seeds]
+    rebuild = setup.mode == "snm"
+    res["leg_stop"] = [stop_test(setup, W.leg(2), s, stop_s=1.0, rebuild=rebuild) for s in seeds]
+    return res
+
+
+def hypotheses(snm: dict, central: dict) -> dict:
+    """H1-H5 of the thresholds record for one pair. "undecided" where the record says so."""
+    def mean_err(r):
+        vals = [x["lin_err_mps"] for x in r["w1"] if x["lin_err_mps"] is not None]
+        return float(np.mean(vals)) if vals else None
+
+    out = {}
+    e_s, e_c = mean_err(snm), mean_err(central)
+    out["H1"] = None if e_s is None or e_c is None else bool(e_s <= e_c + 0.023)
+    largest = max(d["params"] for name, d in snm["counts"]["devices"].items() if name.startswith("leg"))
+    out["H2"] = bool(largest <= 8192)
+    out["H3"] = bool(max(v for name, v in snm["reach"].items() if name.startswith("leg")) <= 0.25)
+    if "global_stop" in snm:
+        out["H4"] = bool(sum(not r["fell"] for r in snm["global_stop"]) >= 4)
+    out["H5"] = "undecided (M not defined)" if snm["M"] is None else bool(snm["M"] >= 2)
+    return out
+
+
+def dump(results, path):
+    with open(path, "w") as f:
+        json.dump(results, f, indent=1, default=float)

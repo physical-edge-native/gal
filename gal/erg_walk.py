@@ -60,6 +60,7 @@ class Faults:
 @dataclass
 class Episode:
     lin_err: list = field(default_factory=list)
+    vx: list = field(default_factory=list)  # forward speed in the heading frame (m/s), per step
     yaw_err: list = field(default_factory=list)
     fell: bool = False
     steps: int = 0
@@ -113,8 +114,19 @@ def _push(env, faults: Faults, t: int):
             env.d.xfrc_applied[1, 0:2] = (fx, fy)  # body 1 is the torso
 
 
-def run_central(model, env_cfg, faults: Faults, seed: int, steps: int, ideal: bool = False, net_seed: int = 0):
+def _env(seed, env_cfg, command_fn):
     env = E.WalkEnv(seed=seed, config=env_cfg)
+    if command_fn is not None:  # the test sets the command; the env neither redraws it nor times out
+        env.resample_every = 1 << 40
+        env.max_steps = 1 << 40
+        env.command[:] = command_fn(0)
+    return env
+
+
+def run_central(model, env_cfg, faults: Faults, seed: int, steps: int, ideal: bool = False, net_seed: int = 0,
+                command_fn=None):
+    """`command_fn(t) -> (vx, vy, yaw)` sets the command every step; without it the env draws its own."""
+    env = _env(seed, env_cfg, command_fn)
     net, boards, ep = Network(faults.link, net_seed), _Boards(env), Episode()
     for device, a, b in faults.stops:
         net.stop(device, a, b)
@@ -128,6 +140,8 @@ def run_central(model, env_cfg, faults: Faults, seed: int, steps: int, ideal: bo
     contact_col = {i: 57 + env.leg_act[i][0] // E.LEG_JOINTS for i in range(E.N_LEGS)}
     t0 = time.perf_counter()
     for t in range(steps):
+        if command_fn is not None:
+            env.command[:] = command_fn(t)
         obs = env._obs()
         if ideal:
             action = model.mean(torch.as_tensor(obs, dtype=torch.float32)[None])[0].detach().numpy()
@@ -165,6 +179,7 @@ def run_central(model, env_cfg, faults: Faults, seed: int, steps: int, ideal: bo
         _, _, done, info = env.step(a)
         ep.lin_err.append(float(info["lin_err"]))
         ep.yaw_err.append(float(info["yaw_err"]))
+        ep.vx.append(float(info["vx"]))
         ep.steps = t + 1
         if done:
             ep.fell = bool(info["fell"])
@@ -188,7 +203,7 @@ def _channel(i: int, r: int) -> str:
     return f"{leg(i)}#{r}"
 
 
-def run_structure_native(model, env_cfg, faults: Faults, seed: int, steps: int, net_seed: int = 0):
+def run_structure_native(model, env_cfg, faults: Faults, seed: int, steps: int, net_seed: int = 0, command_fn=None):
     """Each leg board runs erg's shared per-leg network on its own values.
 
     Condition 3 of the Structure-Native definition (re-working the neighbours when a board stops) is not in erg's
@@ -198,7 +213,7 @@ def run_structure_native(model, env_cfg, faults: Faults, seed: int, steps: int, 
     silent one), until the sender is heard again. Without `rebuild`, each leg sends only to the legs that listen to
     it, and the slots keep their senders. Without faults the two give the same actions.
     """
-    env = E.WalkEnv(seed=seed, config=env_cfg)
+    env = _env(seed, env_cfg, command_fn)
     net, boards, ep = Network(faults.link, net_seed), _Boards(env), Episode()
     for device, a, b in faults.stops:
         net.stop(device, a, b)
@@ -249,6 +264,8 @@ def run_structure_native(model, env_cfg, faults: Faults, seed: int, steps: int, 
     t0 = time.perf_counter()
     with torch.no_grad():
         for t in range(steps):
+            if command_fn is not None:
+                env.command[:] = command_fn(t)
             obs = env._obs()
             own = obs[env.critic_dim:].reshape(E.N_LEGS, env.leg_obs)[:, :E.OWN_OBS]
             h, enc_now, mode = {}, {}, []
@@ -312,6 +329,7 @@ def run_structure_native(model, env_cfg, faults: Faults, seed: int, steps: int, 
             _, _, done, info = env.step(a)
             ep.lin_err.append(float(info["lin_err"]))
             ep.yaw_err.append(float(info["yaw_err"]))
+            ep.vx.append(float(info["vx"]))
             ep.steps = t + 1
             if done:
                 ep.fell = bool(info["fell"])
