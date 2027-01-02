@@ -4,7 +4,8 @@ Date: 2027-01-02. Issue: [#76](https://github.com/physical-edge-native/gal/issue
 (Claude Code). **Status: measured in simulation; not checked by the maintainer.**
 
 **Trained over the same links, the central policy follows commands as well as R, with no difference shown. It
-keeps erg's speed test at the links' own delay, but not with one step more (delay margin M 0 against R's 3). It is
+keeps erg's speed test at the links' own delay. Under extra delay, the per-seed margins vary widely for both (C0-L
+0–10 steps, R 1–9), and no difference is shown. It is
 the only set-up whose every command stops when its one device stops (5 of 5 fell). With one leg's board stopped,
 it fell on 2 of 5 seeds; R fell on none.**
 
@@ -75,12 +76,10 @@ The record (#72) listed four outcomes for C0-L against R. What occurred:
   difference is shown.
 - **The links' own delay:** C0-L keeps L1 and L3 there, on 5 of 5. So most of the first comparison's central
   failure under the links came from training without them, not from the architecture.
-- **Extra delay:** **C0-L's delay margin is lower: 0 against R's 3 steps**, by the 4-of-5 test.
-  - The runner records the margin as one number per set-up, not per seed. So the shared rule ("differ" = per-seed
-    ranges not overlapping) cannot be applied to M from this file. Applying it needs a run that keeps the per-seed
-    result at each delay.
-  - The record's second outcome, "splitting keeps an advantage under delay that training does not remove", is
-    therefore **supported by the 4-of-5 test but not decided by the shared rule**.
+- **Extra delay:** by the 4-of-5 test, C0-L's delay margin is 0 and R's is 3 steps. **Per seed** (section "Per-seed
+  margins" below), C0-L's margins are 4, 0, 1, 10, 0 and R's are 1, 8, 3, 9, 6. The ranges overlap, so by the shared
+  rule **no difference is shown**. The record's second outcome, "splitting keeps an advantage under delay that
+  training does not remove", is **not supported** by the rule.
 - **Loss:** C0-L passes at 10 % loss (5 of 5) and at 30 % (4 of 5, which meets the 4-of-5 test). There is no
   difference from R in the counts.
 - **A stopped central device:** as the record expected, C0-L cannot change this. 5 of 5 fell.
@@ -90,12 +89,9 @@ The record (#72) listed four outcomes for C0-L against R. What occurred:
 1. **Train the central controller over the network it will run on.** Trained so, it tracked commands as well as the
    Structure-Native Model and kept the speed test at the links' own delay. Trained without the links, it failed
    there.
-2. **Extra delay is handled differently:**
-   - Past the delay it was trained with, the central controller **slows down but stays up**: it keeps no speed
-     margin (M = 0), but does not fall up to 10 extra steps.
-   - The Structure-Native Model keeps its speed up to 3 extra steps (60 ms), and **falls** beyond 5.
-   - A builder chooses between keeping the commanded speed longer (split) and never falling but slowing (central),
-     on this robot.
+2. **Extra delay: no difference shown.** How much extra delay a trained policy tolerates varies more between
+   training runs than between the two forms. Per training seed, the central controller kept the speed test up to 0–10
+   extra steps, and the Structure-Native Model up to 1–9. Neither form can be promised a margin from these five runs.
 3. **A single central device stops every command.** When it stopped for 2 s, the boards damped and the robot lay
    down on all 5 seeds. When R's global model stopped, R walked on 4 of 5.
 4. **A limp leg:** with one leg's board stopped for 1 s, the central controller fell on 2 of 5 seeds and R on none.
@@ -103,13 +99,41 @@ The record (#72) listed four outcomes for C0-L against R. What occurred:
 5. **The cost of splitting:** about 4.5 times fewer multiply-adds on the largest device (12,736 against 57,344), at
    the price of five devices and four copies of the leg network (31,328 parameters stored).
 
+## Per-seed margins (added 2027-01-02, #78)
+
+**The run:**
+- gal's runner at `62d4586` (PR #81) swept each training seed's extra delay from 0 to 10 steps until its first
+  failure, on the same 25 checkpoints (all digests matched).
+- Run by erg's agent in erg's Actions run `53303557830`, with erg at `7983349`, on an AMD EPYC 9V45 (4 CPUs),
+  Ubuntu 26.04.1, Python 3.14.4, torch 2.15.0+cpu and mujoco 4.0.1. 102 s of CPU.
+- **Result file:** [`data/2027-01-02-erg-margins.json`](data/2027-01-02-erg-margins.json), SHA-256
+  `57fa2a20524d8ba7a000b47d573361cea02102a0bfab2dd96ede84fa02282a2a`, from erg's branch `gal-compare/2027-01-02`
+  (commit `5db88a6`).
+
+| Set-up | M per seed (0, 1, 2, 3, 4): L1 and L3 | M-fall per seed: L3 only |
+|---|---|---|
+| C0 over links (not trained for them) | 0, not defined, 0, not defined, not defined | 3, 10, 3, 10, 10 |
+| **C0-L over links** | **4, 0, 1, 10, 0** | 10, 10, 10, 10, 2 |
+| **R (SNM)** | **1, 8, 3, 9, 6** | 5, 10, 3, 9, 10 |
+| NG | 6, 1, 3, 5, 7 | 10, 1, 3, 10, 10 |
+| N2 | 3, 4, 4, 6, 10 | 3, 4, 4, 6, 10 |
+
+"10" is the top of the tested range: that seed passed at every delay up to 10.
+
+**By the shared rule:**
+- Only C0 over links (never trained for the links) differs from the three split arms on M, because it fails already
+  at delay 0 on three seeds.
+- **C0-L and R do not differ, on M or on M-fall.** No other pair differs.
+- The 4-of-5 numbers in the table above (0 and 3) agree with these per-seed margins. They are a different summary of
+  the same runs, and they do not decide a difference.
+
 ## Limits
 
 - **Simulation only.** Assumed servo values. Damping is taken from erg's firmware design, not measured on the boards.
 - **L1 is one forward command (0.15 m/s).** By erg's strict eight-command target, no arm walks at 20 M steps (erg's
   results record).
-- **M is one number per set-up.** The shared rule cannot yet decide M; a run that records the per-seed margins
-  would.
+- **Margins vary between training seeds.** The per-seed margins span most of the tested range for both forms, so five
+  seeds cannot separate them. More seeds would be needed to tell them apart, if they differ at all.
 - **One robot and one training budget.** The equal-size pair (V4) has not been trained: C0-L has 57,804 parameters
   on one device, and R 31,328 over five.
 - **erg's own training metric:** by erg's evaluation, C0-L reached erg's training bound on 0 of 5 seeds (C0: 3 of 5),
