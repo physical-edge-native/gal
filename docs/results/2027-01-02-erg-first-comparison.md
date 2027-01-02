@@ -1,5 +1,9 @@
 # First comparison on erg walking: the Structure-Native Model R against the whole-body policy C0
 
+> **Superseded in part (2027-01-02):** the central policy has since been trained over the same links (C0-L). Its
+> result, in `docs/results/2027-01-02-c0l-against-r.md` (PR #77), replaces this record's reading of the links. Do
+> not quote the contrast between "C0 over links" and R below without it.
+
 **No claim is made for either form before the central policy has been trained over the same links (C0-L).** Until
 then, R's advantages under delay, loss and a stopped central device are measured against a central policy that
 never saw a delay in training.
