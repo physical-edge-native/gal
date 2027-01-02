@@ -55,10 +55,16 @@ class Network:
         self._stops.setdefault(device, []).append((start, end))
 
     def is_up(self, device: str, t: int) -> bool:
+        """A name "device#channel" is a channel of that device: it is up when the device is."""
+        device = device.split("#", 1)[0]
         return not any(a <= t < b for a, b in self._stops.get(device, ()))
 
-    def send(self, t: int, src: str, dst: str, payload: object) -> None:
-        if src == dst:
+    def send(self, t: int, src: str, dst: str, payload: object, base: int = BASE_DELAY) -> None:
+        """Send at step t. `base` is the link's own delay before the faults: BASE_DELAY (one exchange per step), or 0
+        for an exchange within the step (available later in the same step, to receivers that read after it)."""
+        if base < 0:
+            raise ValueError("base must be >= 0")
+        if src.split("#", 1)[0] == dst.split("#", 1)[0]:
             raise ValueError("a device does not send to itself; local data needs no link")
         if not self.is_up(src, t):
             return
@@ -68,7 +74,7 @@ class Network:
         if u < self.model.loss:
             self.lost += 1
             return
-        arrival = t + BASE_DELAY + self.model.delay + j
+        arrival = t + base + self.model.delay + j
         self._queue.append((arrival, t, self._seq, src, dst, payload))
         self._seq += 1
 
