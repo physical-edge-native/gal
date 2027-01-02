@@ -22,6 +22,7 @@ import torch  # noqa: E402
 from gal import compare_walk as C  # noqa: E402
 
 SETUPS = [("C0 ideal", "C0", "central-ideal"), ("C0 over links", "C0", "central-links"),
+          ("C0-L over links", "C0L", "central-links"),
           ("R (SNM)", "R", "snm"), ("NG (SNM, 32 x 32)", "NG", "snm"), ("N2 (distributed)", "N2", "snm")]
 
 
@@ -32,14 +33,47 @@ def _sha256(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
+def global_test(args):
+    t_all = time.perf_counter()
+    out = {"test": "global model", "episodes": args.episodes, "arms": {}}
+    for arm in ("N1", "NG", "N2"):
+        paths = {s: os.path.join(args.runs, f"{arm}-{s}", "last.pt") for s in C.SEEDS} if args.runs else None
+        if paths and not all(os.path.exists(p) for p in paths.values()):
+            print(f"{arm}: checkpoints missing, skipped", flush=True)
+            continue
+        if paths:
+            setups = {s: C.SetUp(arm, arm, "snm", *C.load_policy(arm, p)) for s, p in paths.items()}
+        else:
+            u = C.untrained(arm, arm, "snm")
+            setups = {s: u for s in C.SEEDS}
+        t0 = time.perf_counter()
+        res = C.fall_share(setups, episodes=args.episodes)
+        out["arms"][arm] = {"per_seed": res, "cpu_s": time.perf_counter() - t0, "trained": bool(paths)}
+        if paths:
+            out["arms"][arm]["checkpoint_sha256"] = {s: _sha256(p) for s, p in paths.items()}
+        print(arm, {s: r["fall_share"] for s, r in res.items()}, flush=True)
+    if "N1" in out["arms"] and "NG" in out["arms"]:
+        a = [r["fall_share"] for r in out["arms"]["N1"]["per_seed"].values()]
+        b = [r["fall_share"] for r in out["arms"]["NG"]["per_seed"].values()]
+        out["N1_vs_NG_differ"] = C.differ(a, b)
+    out["cpu_s"] = time.perf_counter() - t_all
+    C.dump(out, args.out)
+    print("N1 vs NG differ:", out.get("N1_vs_NG_differ"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--runs", default=None, help="directory of erg's run directories <arm>-<seed>/last.pt")
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--global-test", action="store_true",
+                    help="only the test of the global model: N1 against NG (and N2), the fall share per seed")
+    ap.add_argument("--episodes", type=int, default=100)
     args = ap.parse_args()
     torch.set_num_threads(1)
     results, t_all = [], time.perf_counter()
+    if args.global_test:
+        return global_test(args)
     for label, arm, mode in SETUPS:
         t0 = time.perf_counter()
         if args.runs:
@@ -52,6 +86,8 @@ def main():
                 model, cfg = C.load_policy(arm, p)
                 setups[s] = C.SetUp(label, arm, mode, model, cfg)
         else:
+            if arm == "C0L":  # C0-L exists only as trained checkpoints
+                continue
             u = C.untrained(label, arm, mode)
             setups = {s: u for s in C.SEEDS}
         r = C.evaluate(setups, quick=args.quick)

@@ -49,12 +49,15 @@ def load_policy(arm: str, checkpoint: str):
     from erg.walk import train as T
 
     state = torch.load(checkpoint, weights_only=False)
-    hp, cfg = state["hp"], state["env_config"]
+    hp, cfg = state["hp"], dict(state["env_config"])
+    # erg's C0L was trained with erg.walk's own emulation of the links (env_config["central_links"]). gal's runner
+    # emulates the links itself, so the key is removed: otherwise the delay would be applied twice.
+    cfg.pop("central_links", None)
     env = E.WalkEnv(seed=0, config=cfg)
     model = T.make_model(hp, cfg, env.obs_dim, env.act_dim, env.critic_dim)
     model.load_state_dict(state["model"])
     model.eval()
-    expect = {"C0": "central"}.get(arm, "split")
+    expect = {"C0": "central", "C0L": "central"}.get(arm, "split")
     if hp["form"] != expect:
         raise ValueError(f"{checkpoint}: form {hp['form']}, expected {expect} for {arm}")
     return model, cfg
@@ -141,6 +144,28 @@ def evaluate(setups, quick=False) -> dict:
     rebuild = first.mode == "snm"
     res["leg_stop"] = [stop_test(u, W.leg(2), s, stop_s=1.0, rebuild=rebuild) for s, u in items]
     return res
+
+
+def fall_share(setups, episodes=100, every_s=2.0, total_s=30.0) -> dict:
+    """The global model's test (docs/design/2027-01-02-c0l-and-global-model-test.md): for each training seed, the
+    share of `episodes` episodes of the W1 protocol (forward commands redrawn every 2 s for 30 s, evaluation seeds
+    0..episodes-1) in which the robot fell, and the mean W1 error."""
+    out = {}
+    for k, setup in setups.items():
+        falls, errs = 0, []
+        for e in range(episodes):
+            r = tracking(setup, e, every_s=every_s, total_s=total_s)
+            falls += r["fell"]
+            if r["lin_err_mps"] is not None:
+                errs.append(r["lin_err_mps"])
+        out[k] = {"fall_share": falls / episodes, "w1_mean": float(np.mean(errs)) if errs else None,
+                  "episodes": episodes}
+    return out
+
+
+def differ(a: list, b: list) -> bool:
+    """The shared rule: at least 5 seeds each, and the per-seed ranges do not overlap."""
+    return len(a) >= 5 and len(b) >= 5 and (max(a) < min(b) or max(b) < min(a))
 
 
 def hypotheses(snm: dict, central: dict) -> dict:

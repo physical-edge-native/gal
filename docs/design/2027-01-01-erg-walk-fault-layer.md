@@ -140,3 +140,10 @@ What it measures for each set-up:
   The same rule will act on trained policies. The result is to be read as a property of the rule as much as of the
   architecture.
 - **U is 6 steps** after leg board 2 stops and **1 step** after it returns, for R, NG and N2.
+
+**Added for #72 (2027-01-02):**
+- **A sixth set-up, "C0-L over links"**, built from erg's arm `C0L`. Its checkpoints carry
+  `env_config["central_links"]`, which erg's trainer uses to emulate the links. gal's runner emulates the links
+  itself, so it removes that key when loading, and the delay is not applied twice.
+- **The test of the global model** (`--global-test`): for N1, NG and N2, it measures each training seed's fall share
+  over 100 episodes of changing commands, and applies the shared rule (`differ`).

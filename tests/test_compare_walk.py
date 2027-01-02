@@ -37,6 +37,16 @@ class CompareTests(unittest.TestCase):
         self.assertEqual((h["H1"], h["H2"], h["H3"], h["H4"]), (True, True, True, True))
         self.assertEqual(h["H5"], "undecided (M not defined)")
 
+    def test_differ_rule(self):
+        self.assertTrue(C.differ([0.0, 0.01, 0.02, 0.0, 0.01], [0.1, 0.2, 0.3, 0.15, 0.12]))
+        self.assertFalse(C.differ([0.0, 0.2, 0.02, 0.0, 0.01], [0.1, 0.2, 0.3, 0.15, 0.12]))
+        self.assertFalse(C.differ([0.0] * 4, [1.0] * 4))  # fewer than 5 seeds: no difference can be claimed
+
+    def test_fall_share_shape(self):
+        r = C.fall_share({0: self.snm}, episodes=2, total_s=0.2)
+        self.assertEqual(r[0]["episodes"], 2)
+        self.assertTrue(0.0 <= r[0]["fall_share"] <= 1.0)
+
     def test_stop_tests_run(self):
         r = C.stop_test(self.snm, W.leg(2), 0, stop_s=0.2, after_s=0.2, rebuild=True)
         self.assertIn("u_stop", r)
