@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks run by CI on Linux, macOS and Windows (and locally, with no hardware).
-# For now: the standard files exist, and relative links in Markdown files resolve.
+# The standard files exist, relative links in Markdown files resolve, and the harness tests pass (#52).
 # Requires: bash and Python 3 (python3, or python on Windows).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,6 +15,7 @@ done
 
 PYTHON=$(command -v python3 || command -v python)
 "$PYTHON" scripts/check_links.py || status=1
+"$PYTHON" -m unittest discover -s tests -t . || status=1
 
 if [ "$status" -ne 0 ]; then
   echo "ci-check: FAIL"
