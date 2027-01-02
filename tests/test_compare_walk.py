@@ -47,6 +47,14 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(r[0]["episodes"], 2)
         self.assertTrue(0.0 <= r[0]["fall_share"] <= 1.0)
 
+    def test_margins_per_seed(self):
+        # An untrained policy stands still: L1 fails at delay 0 (not defined); it does not fall (L3 holds).
+        m = C.margins_per_seed({0: self.snm}, "l1l3", max_delay=1)
+        self.assertIsNone(m[0])
+        mf = C.margins_per_seed({0: self.snm}, "l3", max_delay=1)
+        self.assertEqual(mf[0], 1)
+        self.assertEqual(C.margin_values({0: None, 1: 3}), [-1, 3])
+
     def test_stop_tests_run(self):
         r = C.stop_test(self.snm, W.leg(2), 0, stop_s=0.2, after_s=0.2, rebuild=True)
         self.assertIn("u_stop", r)

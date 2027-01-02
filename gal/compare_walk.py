@@ -95,6 +95,29 @@ def margin(setups, key: str, max_delay=10, need=4):
     return best
 
 
+def margins_per_seed(setups, key: str, max_delay=10) -> dict:
+    """Each seed's own margin: the largest extra delay d such that the seed passes the test (key "l1l3": L1 and L3;
+    "l3": L3 alone) at every delay from 0 to d. None ("not defined") if the seed fails already at delay 0. Each seed
+    is swept until its first failure, so the shared rule ("differ": per-seed ranges that do not overlap) can be
+    applied to M (issue #78)."""
+    out = {}
+    for s, setup in setups.items():
+        best = None
+        for d in range(max_delay + 1):
+            r = l1_l3(setup, W.Faults(link=LinkModel(delay=d)), s)
+            ok = (r["l1"] and r["l3"]) if key == "l1l3" else r["l3"]
+            if not ok:
+                break
+            best = d
+        out[s] = best
+    return out
+
+
+def margin_values(per_seed: dict) -> list:
+    """Per-seed margins as numbers for the rule: "not defined" counts as -1 (it failed at delay 0)."""
+    return [-1 if v is None else v for v in per_seed.values()]
+
+
 def tracking(setup: SetUp, seed, every_s=2.0, total_s=30.0, vx_range=(-0.23, 0.23)):
     """W1: forward commands redrawn every 2 s for 30 s; mean |v_x - c_x|."""
     rng = np.random.default_rng(seed + 7919)

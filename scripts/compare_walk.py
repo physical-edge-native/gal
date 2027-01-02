@@ -33,6 +33,49 @@ def _sha256(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
+def _setups_for(arm, label, mode, args):
+    if args.runs:
+        paths = {s: os.path.join(args.runs, f"{arm}-{s}", "last.pt") for s in C.SEEDS}
+        if not all(os.path.exists(p) for p in paths.values()):
+            return None, None
+        return {s: C.SetUp(label, arm, mode, *C.load_policy(arm, p)) for s, p in paths.items()}, paths
+    if arm == "C0L":
+        return None, None
+    u = C.untrained(label, arm, mode)
+    return {s: u for s in C.SEEDS}, None
+
+
+def margins(args):
+    t_all = time.perf_counter()
+    out = {"test": "per-seed delay margins", "setups": {}}
+    for label, arm, mode in SETUPS:
+        if mode == "central-ideal":
+            continue  # no links: delay does not act on it
+        setups, paths = _setups_for(arm, label, mode, args)
+        if setups is None:
+            print(f"{label}: checkpoints missing, skipped", flush=True)
+            continue
+        t0 = time.perf_counter()
+        m = C.margins_per_seed(setups, "l1l3")
+        mf = C.margins_per_seed(setups, "l3")
+        out["setups"][label] = {"M_per_seed": m, "M_fall_per_seed": mf, "cpu_s": time.perf_counter() - t0,
+                                "trained": bool(paths)}
+        if paths:
+            out["setups"][label]["checkpoint_sha256"] = {s: _sha256(p) for s, p in paths.items()}
+        print(label, "M", m, "M-fall", mf, flush=True)
+    labels = list(out["setups"])
+    out["differ"] = {}
+    for i, a in enumerate(labels):
+        for b in labels[i + 1:]:
+            A, B = out["setups"][a], out["setups"][b]
+            out["differ"][f"{a} vs {b}"] = {
+                "M": C.differ(C.margin_values(A["M_per_seed"]), C.margin_values(B["M_per_seed"])),
+                "M_fall": C.differ(C.margin_values(A["M_fall_per_seed"]), C.margin_values(B["M_fall_per_seed"]))}
+    out["cpu_s"] = time.perf_counter() - t_all
+    C.dump(out, args.out)
+    print("differ:", out["differ"])
+
+
 def global_test(args):
     t_all = time.perf_counter()
     out = {"test": "global model", "episodes": args.episodes, "arms": {}}
@@ -69,11 +112,15 @@ def main():
     ap.add_argument("--global-test", action="store_true",
                     help="only the test of the global model: N1 against NG (and N2), the fall share per seed")
     ap.add_argument("--episodes", type=int, default=100)
+    ap.add_argument("--margins", action="store_true",
+                    help="only the per-seed delay margins (M and M-fall) of every set-up, and the rule for each pair (#78)")
     args = ap.parse_args()
     torch.set_num_threads(1)
     results, t_all = [], time.perf_counter()
     if args.global_test:
         return global_test(args)
+    if args.margins:
+        return margins(args)
     for label, arm, mode in SETUPS:
         t0 = time.perf_counter()
         if args.runs:
