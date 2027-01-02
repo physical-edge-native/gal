@@ -58,12 +58,12 @@ central network was trained **over the same links** it later ran on, so it had l
   (60 ms) and another to 5. The central form's runs stayed up to 10 steps on four of five. Taken over the five runs,
   this is no difference either.
 - **More computers.** It needs five computers that must work, and a network between them.
-- **More parameters stored.** Its four leg boards hold four copies of the same network: 31,328 parameters stored for
-  8,636 distinct. Dyne's small inference engine (at most 2,048 parameters) cannot hold its leg network; the full
+- **Copies of the same network.** Its four leg boards hold four copies of the same network: 31,328 parameters stored
+  for 8,636 distinct. In total this is still fewer than the central form's 57,804. Dyne's small inference engine (at most 2,048 parameters) cannot hold its leg network; the full
   engine (8,192) can.
-- **The global model matters.** Without it, the same kind of split controller fell in about half or more of the runs
-  under changing commands. With it, almost never: 0–29 % per training run against 51–72 %, a difference by the
-  rule. A split design without a global model is not a safe choice on this robot.
+- **The global model matters.** Without it, the same kind of split controller fell in 51–72 % of the episodes
+  under changing commands, per training run. With it, in 0–2 % of the episodes for four training runs and 29 % for
+  one, a difference by the rule. A split design without a global model is not a safe choice on this robot.
 - **A stopped global model can still cost a fall** (1 of 5).
 
 ## What is not shown
@@ -81,8 +81,9 @@ central network was trained **over the same links** it later ran on, so it had l
 On this simulated robot, both ways of controlling it walk and follow commands about equally well, once each is
 trained for the network it runs on. They fail in different ways:
 - the central form fails when its one computer fails;
-- the split form spreads the computation over small boards, and survives its global model stopping and a limp leg.
-  It needs more computers, more stored parameters, and its global model.
+- the split form spreads the computation over small boards. When its global model stopped, it stayed up in 4 of 5
+  runs. With a limp leg it did not fall (0 of 5, against 2 of 5 for the central form), but on five runs this is no
+  difference by the rule. It needs more computers, and its global model.
 
 Under extra delay, neither form showed a difference: how much delay a trained controller tolerates varied more
 between training runs than between the forms.
