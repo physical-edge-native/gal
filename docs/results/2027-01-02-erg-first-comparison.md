@@ -1,5 +1,9 @@
 # First comparison on erg walking: the Structure-Native Model R against the whole-body policy C0
 
+**No claim is made for either form before the central policy has been trained over the same links (C0-L).** Until
+then, R's advantages under delay, loss and a stopped central device are measured against a central policy that
+never saw a delay in training.
+
 Date: 2027-01-02. Issue: [#70](https://github.com/physical-edge-native/gal/issues/70). Written by an AI assistant
 (Claude Code). **Status: measured in simulation; not checked by the maintainer.**
 
